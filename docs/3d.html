@@ -545,7 +545,10 @@ function showJob(st){
 }
 $('job').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;const a=b.dataset.j;
   if(a==='close')$('job').classList.add('hidden');if(a==='cfg')openCfg();if(a==='stop'&&job){job.stop=true;}};
-const authH=()=>S.btoken?{'Authorization':'Bearer '+S.btoken}:{};
+const pxTok=()=>{const m=/[?&]t=([^&]+)/.exec(proxy());return m?decodeURIComponent(m[1]):'';};
+const btok=()=>S.btoken||pxTok();
+const authH=()=>btok()?{'Authorization':'Bearer '+btok()}:{};
+const normB=u=>{u=String(u||'').trim().replace(/\/+$/,'');try{const p=new URL(u);if(p.pathname==='/'||p.pathname==='')u=p.origin+'/3d';}catch(e){}return u;};
 async function generate(){
   const sp=formSpec();
   if(S.mode==='image'&&!refImg){toast('Добавьте картинку');return;}
@@ -559,7 +562,7 @@ async function generate(){
   $('genBtn').disabled=true;job={stop:false};
   showJob({mode:S.mode,title,status:'queued',progress:2,msg:'Отправляю задачу на сервер…',acts:'<button class="b" data-j="stop">Отмена</button>'});
   try{
-    const base=S.backend.replace(/\/+$/,'');
+    const base=normB(S.backend);
     let r=await fetch(base+'/generate',{method:'POST',headers:Object.assign({'content-type':'application/json'},authH()),body:JSON.stringify(body)});
     if(!r.ok)throw new Error('Сервер ответил '+r.status+': '+(await r.text()).slice(0,300));
     const {id}=await r.json();if(!id)throw new Error('Сервер не вернул id задачи');
@@ -575,8 +578,15 @@ async function generate(){
         await loadUrl(url,sp.prompt.slice(0,30)||'Модель');addHist({name:sp.prompt.slice(0,30)||'Модель',kind:S.mode,url,prompt:sp.prompt,spec:sp});
         showJob({mode:S.mode,title,status:'done',progress:100,msg:'Модель загружена во вьюпорт.'});break;}
     }
-  }catch(e){showJob({mode:S.mode,title,status:'error',progress:0,msg:e.message+(/fetch|Load failed|NetworkError/i.test(e.message)?'\nСервер не ответил: бесплатный Render просыпается до минуты, повторите. Проверьте адрес и CORS.':'')});}
+  }catch(e){let m=e.message;if(/fetch|Load failed|NetworkError/i.test(m))m=await diag();showJob({mode:S.mode,title,status:'error',progress:0,msg:m});}
   finally{$('genBtn').disabled=false;job=null;}
+}
+async function diag(){
+  const base=normB(S.backend);let o='';try{o=new URL(base).origin;}catch(e){return 'Неверный адрес сервера: '+base;}
+  try{const r=await fetch(base+'/health');if(r.ok)return 'Сервер отвечает, но запрос генерации не прошёл. Повторите через минуту.';
+    return 'Сервер работает, но 3D-адресов на нём нет ('+r.status+'). Нужно, чтобы Render развернул свежий server.py из репозитория (Render → Manual Deploy).';}
+  catch(e){try{await fetch(o+'/');return 'Сервер работает, но 3D-адресов на нём пока нет: Render ещё не развернул новую версию server.py. Подождите пару минут или нажмите Render → Manual Deploy → Deploy latest commit.';}
+    catch(_){return 'Сервер не ответил. Бесплатный Render просыпается до минуты — повторите. Если не помогло, проверьте адрес.';}}
 }
 function exportB64(){return new Promise(ok=>{if(!renderer||!model)return ok(null);const sm=shadeMode;shadeMode='lit';applyShade();new GLTFExporter().parse(model,buf=>{shadeMode=sm;applyShade();
   let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));ok(btoa(s));},()=>{shadeMode=sm;applyShade();ok(null);},{binary:true});});}
@@ -587,14 +597,14 @@ function openCfg(){
   const m=$('modal');m.classList.remove('hidden');
   m.innerHTML=`<div class="card"><h3>Сервер генерации (Blender)</h3>
   <p>Сюда подключим наш сервер на Render, который будет запускать ИИ-генерацию и Blender (ремеш, текстуры, риг, рендер превью). Пока его нет, кнопка «Сгенерировать» сохраняет запрос в историю.</p>
-  <div class="lab">Адрес сервера</div><input class="f" id="bUrl" placeholder="https://robloxsc.onrender.com/3d" value="${esc(S.backend)}">
-  <div class="lab">Токен (необязательно)</div><input class="f" id="bTok" type="password" placeholder="PROXY_TOKEN" value="${esc(S.btoken)}">
+  <div class="lab">Адрес сервера</div><input class="f" id="bUrl" placeholder="https://robloxsc.onrender.com" value="${esc(S.backend)}">
+  <div class="lab">Токен (необязательно)</div><input class="f" id="bTok" type="password" placeholder="${pxTok()?'берётся из адреса прокси':'PROXY_TOKEN'}" value="${esc(S.btoken)}">
   <div class="lab">Как сервер должен отвечать</div>
-  <pre>POST /generate        → {"id":"abc"}
-GET  /jobs/abc        → {"status":"running","progress":40,"stage":"Текстуры"}
-                      → {"status":"done","result_url":"/files/abc.glb"}
-POST /jobs/abc/cancel
-GET  /health          → {"ok":true,"blender":"4.2"}</pre>
+  <pre>POST /3d/generate       → {"id":"abc"}
+GET  /3d/jobs/abc       → {"status":"running","progress":40,"stage":"Текстуры"}
+                        → {"status":"done","result_url":"/3d/files/abc.glb"}
+POST /3d/jobs/abc/cancel
+GET  /3d/health         → {"ok":true,"generator":"blender"}</pre>
   <div id="bRes" class="note" style="text-align:left"></div>
   <div class="acts"><button class="b" data-c="test">Проверить</button><button class="b" data-c="x">Отмена</button><button class="b pri" data-c="save">Сохранить</button></div></div>`;
 }
@@ -603,9 +613,9 @@ $('modal').onclick=async e=>{
   const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
   if(c==='x')$('modal').classList.add('hidden');
   if(c==='save'){S.backend=$('bUrl').value.trim().replace(/\/+$/,'');S.btoken=$('bTok').value.trim();save();syncForm();$('modal').classList.add('hidden');toast(S.backend?'Сервер сохранён':'Сервер отключён');}
-  if(c==='test'){const u=$('bUrl').value.trim().replace(/\/+$/,''),r=$('bRes');if(!u){r.textContent='Введите адрес';return;}r.textContent='Проверяю… (Render может просыпаться до минуты)';
-    try{const t=$('bTok').value.trim();const x=await fetch(u+'/health',{headers:t?{'Authorization':'Bearer '+t}:{}});const j=await x.json().catch(()=>({}));
-      r.textContent=x.ok?'✓ Сервер отвечает'+(j.blender?' · Blender '+j.blender:''):'Сервер ответил '+x.status;}catch(err){r.textContent='Нет ответа: '+err.message;}}
+  if(c==='test'){const u=normB($('bUrl').value),r=$('bRes');if(!u){r.textContent='Введите адрес';return;}r.textContent='Проверяю… (Render может просыпаться до минуты)';
+    try{const t=$('bTok').value.trim()||pxTok();const x=await fetch(u+'/health',{headers:t?{'Authorization':'Bearer '+t}:{}});const j=await x.json().catch(()=>({}));
+      r.textContent=x.ok?'✓ Сервер отвечает · генератор: '+(j.generator||'пока не установлен'):'Сервер ответил '+x.status;}catch(err){r.textContent='Нет 3D-адресов на сервере или он спит ('+err.message+'). Если Render ещё не развернул новую версию — Manual Deploy.';}}
 };
 $('cfgBtn').onclick=openCfg;
 

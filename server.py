@@ -109,5 +109,99 @@ def proxy():
     return cors(resp)
 
 
+# ---------- 3D Agent: очередь задач генерации (/3d/...) ----------
+# Протокол для docs/3d.html:
+#   GET  /3d/health           -> {"ok":true,"generator":...}
+#   POST /3d/generate         -> {"id":"..."}
+#   GET  /3d/jobs/<id>        -> {"status":"queued|running|done|error","progress":0-100,"stage":"...","result_url":"/3d/files/<id>.glb"}
+#   POST /3d/jobs/<id>/cancel
+#   GET  /3d/files/<name>
+# Сам генератор (Blender / ИИ-3D) подключается в run_job — пока его нет, задача честно завершается ошибкой.
+import threading, time, uuid, json as _json
+
+JOBS = {}
+FILES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "files3d")
+GENERATOR = os.environ.get("GENERATOR_3D", "")  # имя подключённого генератора; пусто — не подключён
+
+
+def _auth3d():
+    if not TOKEN:
+        return None
+    h = request.headers.get("Authorization", "")
+    got = h[7:].strip() if h.lower().startswith("bearer ") else request.args.get("t", "")
+    if got != TOKEN:
+        return fail(401, "Неверный токен: в 3D Agent → ⚙ укажите PROXY_TOKEN (тот же, что в адресе прокси, параметр t)")
+    return None
+
+
+def _j(obj, code=200):
+    return cors(Response(_json.dumps(obj, ensure_ascii=False), status=code, mimetype="application/json"))
+
+
+def run_job(job_id, spec):
+    job = JOBS[job_id]
+    job.update(status="running", progress=5, stage="Задача принята сервером")
+    time.sleep(1)
+    if job.get("cancel"):
+        job.update(status="error", error="Отменено")
+        return
+    if not GENERATOR:
+        job.update(status="error", progress=0,
+                   error="Сервер на связи, но генератор 3D-моделей на нём ещё не установлен (нет Blender / ИИ-3D). "
+                         "Запрос дошёл: режим «%s», промпт «%s». Следующий шаг — подключить генератор." % (spec.get("mode"), (spec.get("prompt") or "")[:80]))
+        return
+
+
+@app.route("/3d", methods=["GET", "OPTIONS"])
+@app.route("/3d/health", methods=["GET", "OPTIONS"])
+def h3d():
+    if request.method == "OPTIONS":
+        return cors(Response(status=204))
+    return _j({"ok": True, "generator": GENERATOR or None, "jobs": len(JOBS)})
+
+
+@app.route("/3d/generate", methods=["POST", "OPTIONS"])
+def gen3d():
+    if request.method == "OPTIONS":
+        return cors(Response(status=204))
+    bad = _auth3d()
+    if bad:
+        return bad
+    spec = request.get_json(silent=True) or {}
+    job_id = uuid.uuid4().hex[:12]
+    JOBS[job_id] = {"status": "queued", "progress": 0, "stage": "В очереди", "t": time.time(), "mode": spec.get("mode")}
+    for old in [k for k, v in JOBS.items() if time.time() - v["t"] > 6 * 3600]:
+        JOBS.pop(old, None)
+    threading.Thread(target=run_job, args=(job_id, spec), daemon=True).start()
+    return _j({"id": job_id})
+
+
+@app.route("/3d/jobs/<job_id>", methods=["GET", "OPTIONS"])
+def job3d(job_id):
+    if request.method == "OPTIONS":
+        return cors(Response(status=204))
+    job = JOBS.get(job_id)
+    if not job:
+        return _j({"status": "error", "error": "Задача не найдена (сервер мог перезапуститься)"}, 404)
+    return _j({k: v for k, v in job.items() if k not in ("t", "cancel")})
+
+
+@app.route("/3d/jobs/<job_id>/cancel", methods=["POST", "OPTIONS"])
+def cancel3d(job_id):
+    if request.method == "OPTIONS":
+        return cors(Response(status=204))
+    if job_id in JOBS:
+        JOBS[job_id]["cancel"] = True
+    return _j({"ok": True})
+
+
+@app.route("/3d/files/<path:name>", methods=["GET", "OPTIONS"])
+def file3d(name):
+    if request.method == "OPTIONS":
+        return cors(Response(status=204))
+    from flask import send_from_directory
+    return cors(send_from_directory(FILES_DIR, name))
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8000)), threaded=True)
