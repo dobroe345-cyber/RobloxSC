@@ -218,7 +218,7 @@ details.adv summary::-webkit-details-marker{display:none}
     </div>
 
     <div class="lab">Движок</div>
-    <div class="seg" id="engine"><button data-v="blender" class="on">Твой ИИ + Blender</button><button data-v="ai">Meshy (платно)</button></div>
+    <div class="seg" id="engine"><button data-v="browser" class="on">ИИ + браузер</button><button data-v="blender">ИИ + Blender</button><button data-v="ai">Meshy</button></div>
     <div class="note" id="capNote" style="text-align:left;margin:6px 2px 0"></div>
 
     <div id="imgBox" class="hidden">
@@ -350,7 +350,7 @@ let tt;const toast=t=>{const e=$('toast');e.textContent=t;e.style.opacity=1;clea
 const KEY3D='ai3d_v1',SLOTKEY='aichat_slots_v1',CONNKEY='aichat_conn_v1';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}};
 const S=Object.assign({engine:'blender',mode:'text',style:'realistic',anim:'idle',topo:'quad',poly:30000,chat:[],hist:[],backend:'',btoken:'',slotId:''},load(KEY3D,{}));
-if(S.engine!=='ai')S.engine='blender';
+if(!S.engineSet)S.engine='browser';
 const save=()=>{try{localStorage.setItem(KEY3D,JSON.stringify(S));}catch(e){
   // не влезло — режем историю превью
   S.hist=S.hist.slice(0,8);try{localStorage.setItem(KEY3D,JSON.stringify(S));}catch(_){}}};
@@ -386,7 +386,7 @@ function syncForm(){
 $('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;save();applyMode();};
 $('styles').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.style=b.dataset.v;save();pickIn('styles','style');};
 $('anims').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.anim=b.dataset.v;save();pickIn('anims','anim');};
-$('engine').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.engine=b.dataset.v;save();pickIn('engine','engine');};
+$('engine').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.engine=b.dataset.v;S.engineSet=true;renderCaps();save();pickIn('engine','engine');};
 $('topo').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.topo=b.dataset.v;save();pickIn('topo','topo');};
 $('poly').oninput=()=>{S.poly=+$('poly').value;$('polyV').textContent=S.poly.toLocaleString('ru-RU');save();};
 $('polyPresets').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.poly=+b.dataset.v;$('poly').value=S.poly;$('polyV').textContent=S.poly.toLocaleString('ru-RU');save();};
@@ -530,7 +530,8 @@ function renderHist(){
   $('histGrid').innerHTML=items||'<div class="empty" style="color:var(--muted);font-size:13px">Пока пусто</div>';
 }
 const onHist=e=>{const t=e.target.closest('[data-h]');if(!t)return;const h=S.hist.find(x=>x.id===t.dataset.h);if(!h)return;
-  if(h.url)loadUrl(h.url,h.name).catch(()=>toast('Файл модели больше недоступен на сервере'));
+  if(h.code){try{const g=buildJs(h.code);setModel(g,h.name);lastJs=h.code;}catch(err){toast('Не удалось собрать: '+err.message);}}
+  else if(h.url)loadUrl(h.url,h.name).catch(()=>toast('Файл модели больше недоступен на сервере'));
   else if(h.prompt!=null){applySpec(h.spec||{prompt:h.prompt});}
   else toast(h.name);};
 $('hist').onclick=onHist;$('histGrid').onclick=onHist;
@@ -551,6 +552,8 @@ function showJob(st){
 }
 $('job').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;const a=b.dataset.j;
   if(a==='close')$('job').classList.add('hidden');if(a==='cfg')openCfg();
+  if(a==='js'&&lastJs){S.chat.push({role:'assistant',content:'Код модели (three.js):\n```javascript\n'+lastJs+'\n```'});save();renderChat();setTab('chat');}
+  if(a==='again')generate();
   if(a==='script'&&lastScript){S.chat.push({role:'assistant',content:'Скрипт Blender, по которому собрана модель:\n```python\n'+lastScript+'\n```'});save();renderChat();setTab('chat');}if(a==='stop'&&job){job.stop=true;}};
 const pxTok=()=>{const m=/[?&]t=([^&]+)/.exec(proxy());return m?decodeURIComponent(m[1]):'';};
 const btok=()=>S.btoken||pxTok();
@@ -583,6 +586,7 @@ async function loadCaps(){
 }
 function renderCaps(t){
   const el=$('capNote');if(!el)return;
+  if((S.engine||'browser')==='browser'&&!t){const sl=slots().find(x=>x.id===S.slotId);el.innerHTML='ИИ: '+(sl?'<b style="color:var(--ok)">'+esc(sl.model||sl.name)+'</b>':'нет — добавьте модель в чате')+' · сервер не нужен, модель собирается на этом устройстве';return;}
   if(t){el.textContent=t;return;}
   if(!S.backend){el.textContent='';return;}
   if(!CAPS){el.innerHTML='Сервер не ответил на /3d/health · <button class="lnk" id="capRe">повторить</button>';const b=$('capRe');if(b)b.onclick=loadCaps;return;}
@@ -599,9 +603,57 @@ function pickEngine(){
   if(m==='remesh'&&CAPS&&!ai&&bl)return 'blender';
   return 'ai';
 }
+const JS_SYS=sp=>`Ты пишешь JavaScript-код, который строит 3D-модель для игры с помощью three.js (r160) прямо в браузере.
+Код — это ТЕЛО функции: ей передан объект THREE, в конце код обязан сделать return THREE.Group с моделью.
+Правила:
+- Без import, DOM, fetch, window, document, таймеров и внешних файлов/текстур. Только THREE.
+- Геометрии: BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, TorusGeometry, CapsuleGeometry, LatheGeometry, ExtrudeGeometry (с bevelEnabled для фасок, THREE.Shape для профилей), TubeGeometry, BufferGeometry.
+- Материалы: MeshStandardMaterial с правдоподобными color, metalness, roughness. Каждой детали mesh.name на английском.
+- Реальный масштаб в метрах, ось Y вверх. Высота всей модели примерно ${sp.height_m||1} м, модель стоит на y=0 по центру.
+- Бюджет примерно ${sp.target_polycount||30000} треугольников. Стиль: ${sp.style}.
+- Делай узнаваемую форму из многих деталей (обычно 15–60) с правильными пропорциями, как у настоящего предмета; используй группы и повороты.
+Ответь ТОЛЬКО кодом в одном блоке \`\`\`javascript.`;
+const pickJs=t=>{const m=/```(?:javascript|js)?\s*\n([\s\S]*?)```/i.exec(t||'');return (m?m[1]:String(t||'')).trim();};
+function buildJs(code){
+  const fn=new Function('THREE',code);const g=fn(THREE);
+  if(!g||!g.isObject3D)throw new Error('Код не вернул модель (нужен return группы)');
+  let n=0;g.traverse(o=>{if(o.isMesh)n++;});if(!n)throw new Error('В модели нет ни одного меша');
+  return g;
+}
+async function runBrowser(sp,opts){
+  if(!need3d())return;
+  const title='Сборка в браузере'+(sp.prompt&&!opts.code?': '+sp.prompt.slice(0,40):'');
+  $('genBtn').disabled=true;job={stop:false};
+  let code=opts.code||null,err='';
+  try{
+    for(let tries=0;;tries++){
+      if(!code){
+        showJob({mode:'blender',title,status:'running',progress:10+tries*30,msg:tries?'Код упал, ИИ исправляет…\n'+err:'ИИ пишет модель…',acts:'<button class="b" data-j="stop">Отмена</button>'});
+        const msgs=[{role:'user',content:'Сделай модель: '+sp.prompt+(sp.negative_prompt?'\nИзбегай: '+sp.negative_prompt:'')}];
+        if(err)msgs.push({role:'assistant',content:'```javascript\n'+lastJs+'\n```'},{role:'user',content:'Ошибка при выполнении: '+err+'\nИсправь. Ответь только кодом.'});
+        code=pickJs(await ask(msgs,JS_SYS(sp)));
+        if(job.stop)throw new Error('Отменено');
+      }
+      lastJs=code;
+      try{const g=buildJs(code);const name=(opts.code?'Код из чата':sp.prompt.slice(0,30))||'Модель';g.name=name;setModel(g,name);
+        addHist({name,kind:'браузер',code,prompt:sp.prompt,spec:sp});
+        showJob({mode:'blender',title,status:'done',progress:100,msg:'Готово. Скачать GLB — кнопка ⇩ справа.',acts:'<button class="b" data-j="js">Код</button><button class="b" data-j="again">Ещё вариант</button>'});
+        break;}
+      catch(e){err=e.message;if(opts.code||tries>=1)throw new Error('Ошибка в коде модели: '+err);code=null;}
+    }
+  }catch(e){showJob({mode:'blender',title,status:'error',progress:0,msg:e.message});}
+  finally{$('genBtn').disabled=false;job=null;}
+}
+let lastJs='';
 async function generate(opts){
   opts=opts||{};
   const sp=formSpec();
+  if(opts.code)return runBrowser(sp,opts);
+  if((S.engine||'browser')==='browser'){
+    if(!['text','blender'].includes(S.mode)){toast('Этот режим работает только через сервер (Blender или Meshy). Для моделей по тексту — «Текст → 3D»');return;}
+    if(!sp.prompt){toast('Опишите, что сделать');$('prompt').focus();return;}
+    return runBrowser(sp,{});
+  }
   if(opts.script){sp.mode='blender';if(!sp.prompt)sp.prompt='Скрипт из чата';}
   if(sp.mode==='image'&&!refImg){toast('Добавьте картинку');return;}
   if(!sp.prompt&&sp.mode!=='image'&&!opts.script){toast('Опишите, что сделать');$('prompt').focus();return;}
@@ -700,6 +752,7 @@ $('cfgBtn').onclick=openCfg;
 // ---------- Агент (чат с ИИ через слоты обычного чата) ----------
 const SYS=`Ты — 3D Agent, ассистент по 3D-моделированию для игр (в т.ч. Roblox и игр в стиле Rust). Отвечай по-русски, коротко и по делу.
 Помогай превратить идею в чёткое задание для генерации 3D-модели: форма, материалы, стиль, полигональность, топология, текстуры, риг.
+Если просят сделать модель прямо сейчас — можешь написать код three.js в блоке \`\`\`javascript: тело функции, получает THREE и делает return THREE.Group (метры, ось Y вверх, MeshStandardMaterial); пользователь соберёт её кнопкой.
 Подсказывай по оптимизации под мобильные устройства, LOD, UV, PBR, экспорту в GLB/FBX, по работе в Blender (можешь писать Python-скрипты bpy в блоках \`\`\`python).
 Когда задание готово, добавь в конец ответа блок \`\`\`spec с JSON вида:
 {"mode":"text|image|texture|remesh|rig|blender","prompt":"подробный промпт на английском для генератора","negative_prompt":"...","style":"realistic|stylized|cartoon|lowpoly|voxel|sculpt|roblox","topology":"quad|tri","target_polycount":30000,"pbr":true,"symmetry":true,"format":"glb","height_m":1.0,"animation":"idle|walk|run|jump|attack|dance"}
@@ -747,7 +800,7 @@ function md(t){
   const blocks=[];t=t.replace(/```(\w*)\n?([\s\S]*?)```/g,(m,l,c)=>{blocks.push({l,c});return '\u0000C'+(blocks.length-1)+'\u0000';});
   let h=esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/^#+\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-*]\s+/gm,'• ');
   h=h.split(/\n{2,}/).map(p=>'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
-  h=h.replace(/\u0000C(\d+)\u0000/g,(m,i)=>{const b=blocks[+i];const run=/^py/i.test(b.l)&&/bpy/.test(b.c);return '</p><pre>'+esc(b.c)+'</pre>'+(run?'<div class="acts" style="display:flex;gap:6px;margin:-4px 0 10px"><button class="b pri" data-run="'+i+'">▶ Запустить в Blender</button><button class="b" data-copy="'+i+'">Копировать</button></div>':'')+'<p>';});
+  h=h.replace(/\u0000C(\d+)\u0000/g,(m,i)=>{const b=blocks[+i];const run=/^py/i.test(b.l)&&/bpy/.test(b.c),js=/^(js|javascript)$/i.test(b.l)&&/THREE\./.test(b.c)&&/return/.test(b.c);return '</p><pre>'+esc(b.c)+'</pre>'+(js?'<div style="display:flex;gap:6px;margin:-4px 0 10px"><button class="b pri" data-run="'+i+'" data-js="1">▶ Собрать модель</button><button class="b" data-copy="'+i+'">Копировать</button></div>':'')+(run?'<div class="acts" style="display:flex;gap:6px;margin:-4px 0 10px"><button class="b pri" data-run="'+i+'">▶ Запустить в Blender</button><button class="b" data-copy="'+i+'">Копировать</button></div>':'')+'<p>';});
   MDB.push(blocks);h='<span data-mdb="'+(MDB.length-1)+'"></span>'+h;
   h=h.replace(/\u0000S(\d+)\u0000/g,(m,i)=>{const s=specs[+i];return '</p><div class="spec"><div class="st">✦ Задание для генерации</div><div class="kv">'+
     [['Режим',s.mode],['Стиль',s.style],['Полигоны',s.target_polycount&&(+s.target_polycount).toLocaleString('ru-RU')],['Топология',s.topology],['Промпт',s.prompt]].filter(x=>x[1]).map(x=>x[0]+': <b>'+esc(x[1])+'</b>').join('<br>')+
@@ -765,7 +818,7 @@ function renderChat(busy){
 $('chat').onclick=e=>{
   const rb=e.target.closest('[data-run],[data-copy]');if(rb){const bb=rb.closest('.bb'),k=bb&&bb.querySelector('[data-mdb]'),bl=k&&MDB[+k.dataset.mdb],c=bl&&bl[+(rb.dataset.run||rb.dataset.copy)];if(!c)return;
     if(rb.dataset.copy){navigator.clipboard&&navigator.clipboard.writeText(c.c).then(()=>toast('Скопировано'));return;}
-    if(innerWidth<=760)setTab('create');generate({script:c.c});return;}
+    if(innerWidth<=760)setTab('create');if(rb.dataset.js)generate({code:c.c});else generate({script:c.c});return;}
   const s=e.target.closest('.sugg button');if(s){$('cInp').value=s.textContent;send();return;}
   const a=e.target.closest('[data-spec],[data-specgo]');if(!a)return;
   try{applySpec(JSON.parse(a.dataset.spec||a.dataset.specgo));if(a.dataset.specgo)generate();if(innerWidth<=760)setTab('create');}catch(err){toast('Не удалось прочитать задание');}
