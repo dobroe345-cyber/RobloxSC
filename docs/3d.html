@@ -81,16 +81,30 @@ details.adv summary::-webkit-details-marker{display:none}
 .stats{position:absolute;left:10px;bottom:10px;font:11.5px ui-monospace,Menlo,monospace;color:var(--muted);background:#1c1c1acc;border:1px solid var(--border);border-radius:10px;padding:6px 9px;line-height:1.55;pointer-events:none}
 .stats:empty{display:none}
 .stats b{color:var(--text);font-weight:500}
-#job{z-index:3;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));background:#1c1c1af2;border:1px solid var(--border);border-radius:14px;padding:12px 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-#job .jt{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:8px}
-#job .bar{height:6px;border-radius:99px;background:var(--border);overflow:hidden}
-#job .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
-#job .stg{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
-#job .stg span{font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:2px 8px}
+#job{z-index:3;position:absolute;left:10px;top:58px;width:min(300px,calc(100% - 70px));background:#1c1c1ae8;border:1px solid var(--border);border-radius:12px;padding:9px 11px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px #0006;cursor:pointer}
+#job .jt{display:flex;align-items:center;gap:8px;font-size:12.5px}
+#job .jt b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#job .jt .tm{color:var(--muted);font:11.5px ui-monospace,Menlo,monospace;white-space:nowrap}
+#job .ic{width:16px;height:16px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700}
+#job .ic.spin{border:2px solid #c9644233;border-top-color:var(--accent2);border-radius:50%;animation:spin .8s linear infinite}
+#job .ic.ok{color:var(--ok)}#job .ic.bad{color:var(--bad)}
+@keyframes spin{to{transform:rotate(360deg)}}
+#job .bar{height:4px;border-radius:99px;background:var(--border);overflow:hidden;margin-top:7px;position:relative}
+#job .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s;position:relative;overflow:hidden}
+#job.run .bar i:after,.mc .bar i:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff8c,transparent);animation:shim 1.3s linear infinite;transform:translateX(-100%)}
+@keyframes shim{to{transform:translateX(100%)}}
+#job .stg{display:none;gap:5px;margin-top:8px;flex-wrap:wrap}
+#job.open .stg{display:flex}
+#job .stg span{font-size:10.5px;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:1px 7px}
 #job .stg span.done{color:var(--ok);border-color:#3fa66b66}
 #job .stg span.now{color:var(--text);border-color:var(--accent)}
-#job .msg{font-size:12.5px;color:var(--muted);margin-top:8px;white-space:pre-wrap}
-#job .acts{display:flex;gap:6px;margin-top:10px;justify-content:flex-end}
+#job .msg{font-size:12px;color:var(--muted);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#job.open .msg,#job.err .msg{white-space:pre-wrap;max-height:9em;overflow-y:auto}
+#job .dots:after{content:"";animation:dots 1.4s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+#job .acts{display:flex;gap:5px;margin-top:8px;justify-content:flex-end;flex-wrap:wrap}
+#job .acts .b{padding:4px 9px;font-size:12px;border-radius:8px}
+#job .x{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;padding:0 2px;line-height:1}
 .b{border:1px solid var(--border);background:var(--panel2);border-radius:10px;padding:7px 12px;font-size:13px;cursor:pointer}
 .b:hover{background:var(--hover2)}
 .b.pri{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -174,9 +188,7 @@ a.b{color:var(--text)}a.b.pri{color:#fff}
   .vside .ib{width:32px;height:32px}
   .vtool{left:8px;right:56px;transform:none;max-width:none}
   .stats{display:none}
-  #job{bottom:8px;left:8px;transform:none;width:auto;right:52px;padding:10px 12px}
-  #job .stg{display:none}
-  #job .msg{font-size:12px;max-height:5.4em;overflow-y:auto}
+  #job{top:50px;left:8px;right:52px;width:auto}
 }
 #histWrap{display:none;overflow-y:auto;padding:12px;background:var(--panel)}
 #histGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
@@ -556,16 +568,36 @@ $('vShot').onclick=()=>{addHist({name:'Скриншот '+new Date().toLocaleTim
 const STAGES={text:['Промпт','Форма','Сетка','Текстуры','Рендер'],image:['Фото','Глубина','Сетка','Текстуры','Рендер'],texture:['Модель','UV','Текстуры','Рендер'],
   remesh:['Модель','Ремеш','LOD','Экспорт'],rig:['Модель','Скелет','Скиннинг','Анимация'],blender:['Скрипт','Blender','Рендер']};
 let job=null;
+const JS0={t0:0,real:-1,rt:0,st:null};
+function fmtT(ms){const t=Math.max(0,Math.round(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
 function showJob(st){
-  const el=$('job');el.classList.remove('hidden');
+  const el=$('job'),run=st.status==='running'||st.status==='queued';
+  el.classList.remove('hidden');el.classList.toggle('run',run);el.classList.toggle('err',st.status==='error');
+  if(run&&(!JS0.st||JS0.st.status==='done'||JS0.st.status==='error'||JS0.st.title!==st.title)){JS0.t0=Date.now();JS0.shown=0;}
+  if(!run&&JS0.st&&JS0.st.status!=='done'&&JS0.st.status!=='error')JS0.t1=Date.now();
+  if((st.progress||0)!==JS0.real){JS0.real=st.progress||0;JS0.rt=Date.now();}
+  JS0.st=st;
   const stg=STAGES[st.mode]||STAGES.text,idx=st.status==='done'?stg.length:Math.min(stg.length-1,Math.floor((st.progress||0)/100*stg.length));
-  el.innerHTML=`<div class="jt"><b>${esc(st.title)}</b><span>${st.status==='error'?'ошибка':st.status==='done'?'готово':Math.round(st.progress||0)+'%'}</span></div>
-    <div class="bar"><i style="width:${st.status==='done'?100:st.progress||0}%"></i></div>
+  const ic=run?'<span class="ic spin"></span>':st.status==='done'?'<span class="ic ok">✓</span>':'<span class="ic bad">!</span>';
+  const msg=String(st.msg||'');
+  el.innerHTML=`<div class="jt">${ic}<b>${esc(st.title)}</b><span class="tm" id="jobTm"></span>${run?'':'<button class="x" data-j="close" title="Закрыть">✕</button>'}</div>
+    <div class="bar"><i id="jobBar"></i></div>
     <div class="stg">${stg.map((s,i)=>`<span class="${i<idx?'done':i===idx&&st.status!=='error'?'now':''}">${s}</span>`).join('')}</div>
-    ${st.msg?`<div class="msg">${esc(st.msg)}</div>`:''}
-    <div class="acts">${st.acts||''}<button class="b" data-j="close">${st.status==='running'||st.status==='queued'?'Скрыть':'Закрыть'}</button></div>`;
+    ${msg?`<div class="msg${run&&/…$/.test(msg)?' dots':''}">${esc(run?msg.replace(/…$/,''):msg)}</div>`:''}
+    ${st.acts||run?`<div class="acts">${st.acts||''}${run?'<button class="b" data-j="close">Скрыть</button>':''}</div>`:''}`;
+  tickJob();
 }
-$('job').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;const a=b.dataset.j;
+function tickJob(){
+  const st=JS0.st,el=$('job');if(!st||el.classList.contains('hidden'))return;
+  const run=st.status==='running'||st.status==='queued';
+  let p=st.status==='done'?100:st.status==='error'?Math.max(st.progress||0,0):st.progress||0;
+  if(run){const cap=Math.min(95,p+40),dt=(Date.now()-JS0.rt)/1000;p=Math.max(JS0.shown||0,p+(cap-p)*(1-Math.exp(-dt/18)));JS0.shown=p;}
+  const bar=$('jobBar'),tm=$('jobTm');
+  if(bar)bar.style.width=Math.max(st.status==='error'?0:4,p)+'%';
+  if(tm)tm.textContent=(JS0.t0?fmtT((run?Date.now():(JS0.t1||Date.now()))-JS0.t0)+' · ':'')+(st.status==='error'?'ошибка':Math.round(p)+'%');
+}
+setInterval(tickJob,500);
+$('job').onclick=e=>{const b=e.target.closest('[data-j]');if(!b){if(!e.target.closest('a'))$('job').classList.toggle('open');return;}const a=b.dataset.j;
   if(a==='close')$('job').classList.add('hidden');if(a==='cfg')openCfg();
   if(a==='js'&&lastJs){S.chat.push({role:'assistant',content:'Код модели (three.js):\n```javascript\n'+lastJs+'\n```'});save();renderChat();setTab('chat');}
   if(a==='again')generate();
@@ -708,7 +740,7 @@ async function generate(opts){
         await new Promise(z=>setTimeout(z,2000));
         r=await fetch(base+'/jobs/'+id,{headers:authH()});j=await r.json().catch(()=>({status:'error',error:'Статус задачи: '+r.status}));
         if(j.status==='error'||j.status==='done')break;
-        showJob({mode:sp.mode,title,status:j.status,progress:j.progress||0,msg:(j.provider?'['+j.provider+'] ':'')+(j.stage||''),acts:stopBtn});
+        showJob({mode:sp.mode,title,status:j.status,progress:j.progress||0,msg:(j.provider?'['+j.provider+'] ':'')+String(j.stage||'Работаю').replace(/…?$/,'…'),acts:stopBtn});
       }
       if(j.status==='error'){
         // скрипт ИИ упал в Blender — просим ИИ исправить (один раз)
@@ -865,8 +897,13 @@ function modelCard(m){
   return `<div class="mc${err?' err':''}" id="mc_${m.id}"><div class="pv${run?' run':''}" style="${m.img?'background-image:url('+m.img+')':''}">${m.img?'':run?'Собираю…':err?'Не получилось':''}</div>
     <div class="bd"><div class="nm">${esc(m.name)}${eng?'<small>'+eng+'</small>':''}</div>
     <div class="sg">${esc(err?m.error:run?m.stage:(st||'Готово')+(m.note?'\n'+m.note:''))}</div>
-    ${run?`<div class="bar"><i style="width:${m.progress||3}%"></i></div>`:''}<div class="acts">${acts}</div></div></div>`;
+    ${run?`<div class="bar"><i data-mp="${m.id}" style="width:${m.progress||3}%;position:relative;overflow:hidden"></i></div><div class="sg" data-mt="${m.id}" style="font:11.5px ui-monospace,Menlo,monospace"></div>`:''}<div class="acts">${acts}</div></div></div>`;
 }
+const MT={};
+setInterval(()=>{document.querySelectorAll('[data-mt]').forEach(el=>{const id=el.dataset.mt,m=S.chat.find(x=>x.id===id);if(!m||m.status!=='running')return;
+  const t=MT[id]||(MT[id]={t0:Date.now(),p:-1,pt:0});if(m.progress!==t.p){t.p=m.progress;t.pt=Date.now();}
+  const cap=Math.min(95,(m.progress||0)+40),pp=Math.max(t.sh||0,(m.progress||0)+(cap-(m.progress||0))*(1-Math.exp(-(Date.now()-t.pt)/18000)));t.sh=pp;
+  const b=document.querySelector('[data-mp="'+id+'"]');if(b)b.style.width=pp+'%';el.textContent=fmtT(Date.now()-t.t0)+' · '+Math.round(pp)+'%';});},500);
 function updCard(m,p){Object.assign(m,p);save();const el=$('mc_'+m.id);if(el){el.outerHTML=modelCard(m);}else renderChat();}
 const RUNS={};
 function specToSp(spec){
