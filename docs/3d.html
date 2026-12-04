@@ -218,7 +218,7 @@ details.adv summary::-webkit-details-marker{display:none}
     </div>
 
     <div class="lab">Движок</div>
-    <div class="seg" id="engine"><button data-v="auto" class="on">Авто</button><button data-v="ai">ИИ-3D</button><button data-v="blender">Blender + ИИ</button></div>
+    <div class="seg" id="engine"><button data-v="blender" class="on">Твой ИИ + Blender</button><button data-v="ai">Meshy (платно)</button></div>
     <div class="note" id="capNote" style="text-align:left;margin:6px 2px 0"></div>
 
     <div id="imgBox" class="hidden">
@@ -349,7 +349,8 @@ let tt;const toast=t=>{const e=$('toast');e.textContent=t;e.style.opacity=1;clea
 // ---------- Состояние ----------
 const KEY3D='ai3d_v1',SLOTKEY='aichat_slots_v1',CONNKEY='aichat_conn_v1';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}};
-const S=Object.assign({engine:'auto',mode:'text',style:'realistic',anim:'idle',topo:'quad',poly:30000,chat:[],hist:[],backend:'',btoken:'',slotId:''},load(KEY3D,{}));
+const S=Object.assign({engine:'blender',mode:'text',style:'realistic',anim:'idle',topo:'quad',poly:30000,chat:[],hist:[],backend:'',btoken:'',slotId:''},load(KEY3D,{}));
+if(S.engine!=='ai')S.engine='blender';
 const save=()=>{try{localStorage.setItem(KEY3D,JSON.stringify(S));}catch(e){
   // не влезло — режем историю превью
   S.hist=S.hist.slice(0,8);try{localStorage.setItem(KEY3D,JSON.stringify(S));}catch(_){}}};
@@ -585,7 +586,8 @@ function renderCaps(t){
   if(t){el.textContent=t;return;}
   if(!S.backend){el.textContent='';return;}
   if(!CAPS){el.innerHTML='Сервер не ответил на /3d/health · <button class="lnk" id="capRe">повторить</button>';const b=$('capRe');if(b)b.onclick=loadCaps;return;}
-  el.innerHTML='ИИ-3D: '+(CAPS.ai?'<b style="color:var(--ok)">'+esc(CAPS.ai)+'</b>':'<span title="Render → Environment → MESHY_API_KEY или TRIPO_API_KEY">нет ключа</span>')+
+  const sl=slots().find(x=>x.id===S.slotId);
+  el.innerHTML='ИИ: '+(sl?'<b style="color:var(--ok)">'+esc(sl.model||sl.name)+'</b>':'нет — добавьте модель в чате')+(CAPS.ai?' · Meshy: <b style="color:var(--ok)">есть</b>':'')+
     ' · Blender: '+(CAPS.blender?'<b style="color:var(--ok)">'+esc(CAPS.blender)+'</b>':'не установлен');
 }
 function pickEngine(){
@@ -609,7 +611,7 @@ async function generate(opts){
     showJob({mode:sp.mode,title,status:'error',progress:0,msg:'Сервер генерации не подключён. Запрос сохранён в историю.',acts:'<button class="b pri" data-j="cfg">Подключить сервер</button>'});return;}
   if(!CAPS)await loadCaps();
   const eng=opts.script?'script':pickEngine();
-  if(eng==='need-ai'){toast('Этот режим умеет только ИИ-3D (Meshy). Выберите движок «Авто» или «ИИ-3D»');return;}
+  if(eng==='need-ai'){toast('Текстуры, риг и фото → 3D пока умеет только Meshy (платный ключ). Для обычных моделей хватит «Твой ИИ + Blender»');return;}
   const body=Object.assign({},sp,{engine:eng==='script'||eng==='blender'?'blender':S.engine||'auto'});
   if(sp.mode==='image')body.image=refImg;
   if(['texture','remesh','rig'].includes(sp.mode)){if(!model){toast('Сначала откройте модель во вьюпорте');return;}body.source_glb=await exportB64();}
@@ -691,7 +693,7 @@ $('modal').onclick=async e=>{
   if(c==='save'){S.backend=$('bUrl').value.trim().replace(/\/+$/,'');S.btoken=$('bTok').value.trim();save();syncForm();$('modal').classList.add('hidden');toast(S.backend?'Сервер сохранён':'Сервер отключён');loadCaps();}
   if(c==='test'){const u=normB($('bUrl').value),r=$('bRes');if(!u){r.textContent='Введите адрес';return;}r.textContent='Проверяю… (Render может просыпаться до минуты)';
     try{const t=$('bTok').value.trim()||pxTok();const x=await fetch(u+'/health',{headers:t?{'Authorization':'Bearer '+t}:{}});const j=await x.json().catch(()=>({}));
-      r.textContent=x.ok?'✓ Сервер отвечает · ИИ-3D: '+(j.ai||'нет ключа')+' · Blender: '+(j.blender||'не установлен'):'Сервер ответил '+x.status;}catch(err){r.textContent='Нет 3D-адресов на сервере или он спит ('+err.message+'). Если Render ещё не развернул новую версию — Manual Deploy.';}}
+      r.textContent=x.ok?'✓ Сервер отвечает · Blender: '+(j.blender||'не установлен'):'Сервер ответил '+x.status;}catch(err){r.textContent='Нет 3D-адресов на сервере или он спит ('+err.message+'). Если Render ещё не развернул новую версию — Manual Deploy.';}}
 };
 $('cfgBtn').onclick=openCfg;
 
@@ -708,7 +710,7 @@ function fillSlots(){
   if(!ss.some(s=>s.id===S.slotId))S.slotId=ss[0].id;
   sel.innerHTML=ss.map(s=>`<option value="${esc(s.id)}" ${s.id===S.slotId?'selected':''}>${esc(s.name)}${s.model?' · '+esc(s.model):''}</option>`).join('');
 }
-$('slotSel').onchange=()=>{S.slotId=$('slotSel').value;save();};
+$('slotSel').onchange=()=>{S.slotId=$('slotSel').value;save();renderCaps();};
 const trimUrl=u=>(u||'').trim().replace(/\/+$/,'');
 function parseUrl(raw){let u=trimUrl(raw),forced='';
   if(/\/chat\/completions$/i.test(u)){forced='openai';u=u.replace(/\/chat\/completions$/i,'');}
