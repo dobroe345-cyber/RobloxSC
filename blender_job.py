@@ -7,6 +7,7 @@ job.json:
   input:            путь к GLB (для op=process)
   out_glb:          куда сохранить GLB для просмотра
   out_extra:        доп. файл (fbx / obj / blend / usdz / stl), необязательно
+  out_extras:       список доп. файлов (для упаковки ZIP)
   height_m:         подогнать высоту модели (м), необязательно
   target_polycount: уменьшить число треугольников до этого значения (Decimate), необязательно
   quads:            после уменьшения собрать треугольники в квады
@@ -129,11 +130,12 @@ try:
     fit_height(args.get("height_m"))
     decimate(args.get("target_polycount"), args.get("quads"))
     bpy.ops.export_scene.gltf(filepath=args["out_glb"], export_format="GLB", export_apply=True)
-    if args.get("out_extra"):
+    for path in ([args["out_extra"]] if args.get("out_extra") else []) + list(args.get("out_extras") or []):
         try:
-            export_extra(args["out_extra"])
+            export_extra(path)
         except Exception as e:
-            report["extra_error"] = str(e)[:300]
+            report.setdefault("extra_error", "")
+            report["extra_error"] += "%s: %s; " % (path.rsplit(".", 1)[-1], str(e)[:200])
     lo, hi = bbox()
     report.update(ok=True, triangles=tri_count(), objects=len(meshes()),
                   size=[round(hi.x - lo.x, 3), round(hi.y - lo.y, 3), round(hi.z - lo.z, 3)])

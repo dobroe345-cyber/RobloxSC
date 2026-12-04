@@ -310,7 +310,10 @@ def run_blender(job, op, **kw):
         raise RuntimeError("Blender на этом сервере не установлен (нужен Docker-сервис robloxsc-3d)")
     d = tempfile.mkdtemp(prefix="bjob_")
     spec = dict(op=op, out_glb=os.path.join(d, "out.glb"), report=os.path.join(d, "report.json"), **kw)
-    if spec.get("fmt") in EXTRA_FMT:
+    if spec.get("pack"):  # ZIP: все форматы сразу
+        spec["out_glb"] = os.path.join(d, "model.glb")
+        spec["out_extras"] = [os.path.join(d, "model." + e) for e in ("fbx", "obj", "blend")]
+    elif spec.get("fmt") in EXTRA_FMT:
         spec["out_extra"] = os.path.join(d, "out." + spec["fmt"])
     with open(os.path.join(d, "job.json"), "w", encoding="utf-8") as f:
         json.dump(spec, f, ensure_ascii=False)
@@ -342,8 +345,10 @@ def run_blender(job, op, **kw):
 
 def blender_job(job, jid, s):
     fmt = s.get("format") or "glb"
+    pack = bool(s.get("pack"))
     if s.get("script"):
-        spec, rep, d = run_blender(job, "script", script=s["script"], fmt=fmt)
+        spec, rep, d = run_blender(job, "script", script=s["script"], fmt=fmt, pack=pack,
+                                   height_m=s.get("height_m") if s.get("fit_height") else None)
     else:
         src = s.get("source_glb")
         if not src:
@@ -354,7 +359,26 @@ def blender_job(job, jid, s):
             f.write(base64.b64decode(src))
         spec, rep, d = run_blender(job, "process", input=inp, fmt=fmt, height_m=s.get("height_m"),
                                    target_polycount=s.get("target_polycount"), quads=s.get("topology") == "quad")
-    save_result(job, jid, glb_path=spec["out_glb"], extra_path=spec.get("out_extra"), fmt=fmt)
+    if pack:
+        upd(job, stage="Упаковываю ZIP", progress=92)
+        import zipfile
+        if s.get("script"):
+            with open(os.path.join(d, "script.py"), "w", encoding="utf-8") as f:
+                f.write(s["script"])
+        with open(os.path.join(d, "README.txt"), "w", encoding="utf-8") as f:
+            f.write("3D Agent\n%s\n\nmodel.glb — для игры/просмотра, model.fbx — Unity/Roblox Studio, model.obj — универсальный,\n"
+                    "model.blend — открыть в Blender, script.py — скрипт, по которому собрана модель.\n" % (s.get("prompt") or ""))
+        zp = os.path.join(FILES_DIR, jid + ".zip")
+        with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
+            for n in sorted(os.listdir(d)):
+                if n.startswith("model.") or n in ("script.py", "README.txt") or n.endswith((".mtl", ".png", ".jpg")):
+                    z.write(os.path.join(d, n), n)
+        job["zip_url"] = "/3d/files/%s.zip" % jid
+        job["download_url"] = job["zip_url"]
+        shutil.copy(spec["out_glb"], os.path.join(FILES_DIR, jid + ".glb"))
+        job["result_url"] = "/3d/files/%s.glb" % jid
+    else:
+        save_result(job, jid, glb_path=spec["out_glb"], extra_path=spec.get("out_extra"), fmt=fmt)
     job["stats"] = {k: rep.get(k) for k in ("triangles", "objects", "size")}
     if rep.get("extra_error"):
         job["note"] = "Экспорт в .%s не удался: %s" % (fmt, rep["extra_error"])
@@ -452,4 +476,4 @@ def job_cancel(jid):
 def files(name):
     if request.method == "OPTIONS":
         return cors(Response(status=204))
-    return cors(send_from_directory(FILES_DIR, name, as_attachment=not name.endswith(".glb")))
+    return cors(send_from_directory(FILES_DIR, name, as_attachment=bool(request.args.get("dl")) or not name.endswith(".glb")))

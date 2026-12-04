@@ -107,6 +107,21 @@ details.adv summary::-webkit-details-marker{display:none}
 #right{border-left:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;min-height:0}
 .rh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);font-weight:600}
 .rh .sp{flex:1}
+.autob{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer}
+.autob .sw{width:34px;height:20px}.autob .sw span:before{width:14px;height:14px}.autob .sw input:checked+span:before{transform:translateX(14px)}
+.mc{border:1px solid var(--border);background:var(--panel2);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.mc .pv{aspect-ratio:16/10;background:var(--vp) center/cover no-repeat;display:grid;place-items:center;color:var(--muted);font-size:12px}
+.mc .bd{padding:10px 12px}
+.mc .nm{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center}
+.mc .nm small{font-weight:500;font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:1px 6px}
+.mc .sg{font-size:12.5px;color:var(--muted);margin-top:4px;white-space:pre-wrap;max-height:9em;overflow:auto}
+.mc .bar{height:5px;border-radius:99px;background:var(--border);overflow:hidden;margin-top:8px}
+.mc .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+.mc .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mc .acts a{text-decoration:none}
+a.b{color:var(--text)}a.b.pri{color:#fff}
+.mc.err{border-color:#d0453a66}
+@keyframes pulse{50%{opacity:.45}}.mc .pv.run{animation:pulse 1.6s infinite}
 #chat{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
 .m{margin-bottom:14px;font-size:14px;overflow-wrap:anywhere}
 .m.u{display:flex;justify-content:flex-end}
@@ -325,7 +340,7 @@ details.adv summary::-webkit-details-marker{display:none}
 
   <!-- ПРАВАЯ ПАНЕЛЬ: агент -->
   <section id="right">
-    <div class="rh"><svg class="i"><use href="#i-msg"/></svg>Агент<div class="sp"></div><button class="ib" id="clrChat" title="Очистить чат"><svg class="i"><use href="#i-trash"/></svg></button></div>
+    <div class="rh"><svg class="i"><use href="#i-msg"/></svg>Агент<div class="sp"></div><label class="autob" title="Собирать модель сразу, без кнопки «Собрать»">Авто-сборка<span class="sw"><input type="checkbox" id="autoB"><span></span></span></label><button class="ib" id="clrChat" title="Очистить чат"><svg class="i"><use href="#i-trash"/></svg></button></div>
     <div id="chat"></div>
     <div class="cbox"><div class="cin"><textarea id="cInp" rows="1" placeholder="Опишите, что нужно смоделировать…"></textarea><button id="cSend" aria-label="Отправить"><svg class="i"><use href="#i-send"/></svg></button></div></div>
   </section>
@@ -751,12 +766,13 @@ $('cfgBtn').onclick=openCfg;
 
 // ---------- Агент (чат с ИИ через слоты обычного чата) ----------
 const SYS=`Ты — 3D Agent, ассистент по 3D-моделированию для игр (в т.ч. Roblox и игр в стиле Rust). Отвечай по-русски, коротко и по делу.
-Помогай превратить идею в чёткое задание для генерации 3D-модели: форма, материалы, стиль, полигональность, топология, текстуры, риг.
-Если просят сделать модель прямо сейчас — можешь написать код three.js в блоке \`\`\`javascript: тело функции, получает THREE и делает return THREE.Group (метры, ось Y вверх, MeshStandardMaterial); пользователь соберёт её кнопкой.
-Подсказывай по оптимизации под мобильные устройства, LOD, UV, PBR, экспорту в GLB/FBX, по работе в Blender (можешь писать Python-скрипты bpy в блоках \`\`\`python).
-Когда задание готово, добавь в конец ответа блок \`\`\`spec с JSON вида:
-{"mode":"text|image|texture|remesh|rig|blender","prompt":"подробный промпт на английском для генератора","negative_prompt":"...","style":"realistic|stylized|cartoon|lowpoly|voxel|sculpt|roblox","topology":"quad|tri","target_polycount":30000,"pbr":true,"symmetry":true,"format":"glb","height_m":1.0,"animation":"idle|walk|run|jump|attack|dance"}
-Пользователь сможет одним нажатием перенести его в форму генерации.`;
+Когда пользователь просит модель (описывает предмет, персонажа, постройку):
+1) Подумай и ПРЕДЛОЖИ модель: 3–7 коротких пунктов — из каких деталей состоит, материалы и цвета, примерный размер в метрах, стиль, бюджет полигонов. Если описание очень расплывчатое — сделай разумные допущения и назови их, а не засыпай вопросами.
+2) В конце ответа ОБЯЗАТЕЛЬНО добавь блок \`\`\`spec с JSON:
+{"title":"короткое название по-русски","prompt":"подробное описание модели на английском: все детали, формы, пропорции, материалы","parts":["деталь 1","деталь 2"],"style":"realistic|stylized|cartoon|lowpoly|voxel|sculpt|roblox","target_polycount":20000,"height_m":1.0,"topology":"quad|tri","pbr":true}
+Код модели сам НЕ пиши — после подтверждения пользователя его напишет сборщик и соберёт модель в Blender.
+Если пользователь просит изменить уже предложенную/собранную модель — снова дай краткое предложение и новый spec.
+На прочие вопросы (оптимизация, LOD, UV, PBR, экспорт, Blender) отвечай обычно; скрипты bpy — в блоках \`\`\`python.`;
 function fillSlots(){
   const ss=slots(),sel=$('slotSel');
   if(!ss.length){sel.innerHTML='<option value="">Нет моделей — добавьте в чате</option>';return;}
@@ -802,17 +818,17 @@ function md(t){
   h=h.split(/\n{2,}/).map(p=>'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
   h=h.replace(/\u0000C(\d+)\u0000/g,(m,i)=>{const b=blocks[+i];const run=/^py/i.test(b.l)&&/bpy/.test(b.c),js=/^(js|javascript)$/i.test(b.l)&&/THREE\./.test(b.c)&&/return/.test(b.c);return '</p><pre>'+esc(b.c)+'</pre>'+(js?'<div style="display:flex;gap:6px;margin:-4px 0 10px"><button class="b pri" data-run="'+i+'" data-js="1">▶ Собрать модель</button><button class="b" data-copy="'+i+'">Копировать</button></div>':'')+(run?'<div class="acts" style="display:flex;gap:6px;margin:-4px 0 10px"><button class="b pri" data-run="'+i+'">▶ Запустить в Blender</button><button class="b" data-copy="'+i+'">Копировать</button></div>':'')+'<p>';});
   MDB.push(blocks);h='<span data-mdb="'+(MDB.length-1)+'"></span>'+h;
-  h=h.replace(/\u0000S(\d+)\u0000/g,(m,i)=>{const s=specs[+i];return '</p><div class="spec"><div class="st">✦ Задание для генерации</div><div class="kv">'+
-    [['Режим',s.mode],['Стиль',s.style],['Полигоны',s.target_polycount&&(+s.target_polycount).toLocaleString('ru-RU')],['Топология',s.topology],['Промпт',s.prompt]].filter(x=>x[1]).map(x=>x[0]+': <b>'+esc(x[1])+'</b>').join('<br>')+
-    `</div><div class="acts"><button class="b pri" data-spec='${esc(JSON.stringify(s))}'>Перенести в форму</button><button class="b" data-specgo='${esc(JSON.stringify(s))}'>Перенести и запустить</button></div></div><p>`;});
+  h=h.replace(/\u0000S(\d+)\u0000/g,(m,i)=>{const s=specs[+i];return '</p><div class="spec"><div class="st">✦ '+esc(s.title||'Предложение модели')+'</div><div class="kv">'+
+    [['Детали',Array.isArray(s.parts)&&s.parts.join(', ')],['Высота',s.height_m&&s.height_m+' м'],['Стиль',s.style],['Полигоны',s.target_polycount&&(+s.target_polycount).toLocaleString('ru-RU')],['Топология',s.topology]].filter(x=>x[1]).map(x=>x[0]+': <b>'+esc(x[1])+'</b>').join('<br>')+
+    `</div><div class="acts"><button class="b pri" data-build='${esc(JSON.stringify(s))}'>✦ Собрать модель</button><button class="b" data-spec='${esc(JSON.stringify(s))}'>В форму</button></div></div><p>`;});
   return h.replace(/<p>\s*<\/p>/g,'');
 }
 function renderChat(busy){
   const c=$('chat');
-  if(!S.chat.length&&!busy){c.innerHTML=`<div class="welcome"><h4>Что будем моделировать?</h4>Опишите идею — агент уточнит детали, составит промпт и параметры (стиль, полигоны, текстуры, риг) и перенесёт их в форму. Может писать скрипты для Blender.
-    <div class="sugg"><button>Соломенная стена для постройки в стиле Rust, low-poly для мобилки</button><button>Персонаж-рыцарь в стиле Roblox с ригом и анимацией ходьбы</button><button>Как уменьшить полигоны модели без потери формы?</button><button>Напиши скрипт Blender: 10 ящиков разного размера в ряд</button></div></div>`;return;}
+  if(!S.chat.length&&!busy){c.innerHTML=`<div class="welcome"><h4>Что будем моделировать?</h4>Опишите модель — агент продумает её и предложит: детали, материалы, размер. Нажмите «Собрать модель» — Blender на сервере соберёт её и пришлёт сюда ZIP (GLB, FBX, OBJ, .blend). Если сервера нет — модель соберётся прямо на устройстве.
+    <div class="sugg"><button>Соломенная стена для постройки в стиле Rust, low-poly для мобилки</button><button>Пистолет-пешка из Rust</button><button>Деревянный сундук с железными уголками</button><button>Как уменьшить полигоны модели без потери формы?</button></div></div>`;return;}
   c.innerHTML=S.chat.map(m=>m.role==='user'?`<div class="m u"><div class="bb">${m.img?'<img src="'+m.img+'" style="max-width:140px;border-radius:8px;display:block;margin-bottom:6px">':''}${esc(m.content)}</div></div>`:
-    m.err?`<div class="m err"><div class="bb">${esc(m.content)}</div></div>`:`<div class="m a"><div class="bb">${md(m.content)}</div></div>`).join('')+(busy?'<div class="m typing">Агент думает…</div>':'');
+    m.kind==='model'?modelCard(m):m.err?`<div class="m err"><div class="bb">${esc(m.content)}</div></div>`:`<div class="m a"><div class="bb">${md(m.content)}</div></div>`).join('')+(busy?'<div class="m typing">Агент думает…</div>':'');
   c.scrollTop=c.scrollHeight;
 }
 $('chat').onclick=e=>{
@@ -820,9 +836,107 @@ $('chat').onclick=e=>{
     if(rb.dataset.copy){navigator.clipboard&&navigator.clipboard.writeText(c.c).then(()=>toast('Скопировано'));return;}
     if(innerWidth<=760)setTab('create');if(rb.dataset.js)generate({code:c.c});else generate({script:c.c});return;}
   const s=e.target.closest('.sugg button');if(s){$('cInp').value=s.textContent;send();return;}
+  const bld=e.target.closest('[data-build]');if(bld){try{buildModel(JSON.parse(bld.dataset.build));}catch(err){toast('Не удалось прочитать предложение');}return;}
+  const ma=e.target.closest('[data-m]');if(ma){modelAction(ma.dataset.m,ma.dataset.id);return;}
   const a=e.target.closest('[data-spec],[data-specgo]');if(!a)return;
   try{applySpec(JSON.parse(a.dataset.spec||a.dataset.specgo));if(a.dataset.specgo)generate();if(innerWidth<=760)setTab('create');}catch(err){toast('Не удалось прочитать задание');}
 };
+
+// ---------- Сборка модели из чата: ИИ предлагает → «Собрать» → Blender (или браузер) → карточка в чате ----------
+function lastSpec(t){const all=[...String(t||'').matchAll(/```spec\s*([\s\S]*?)```/g)];if(!all.length)return null;try{return JSON.parse(all[all.length-1][1].trim());}catch(e){return null;}}
+function modelCard(m){
+  const run=m.status==='running',err=m.status==='error';
+  const eng=m.engine==='blender'?'Blender':m.engine==='browser'?'на устройстве':'';
+  let acts='';
+  if(m.status==='done'){
+    acts+=`<button class="b pri" data-m="open" data-id="${m.id}">Открыть</button>`;
+    if(m.zip)acts+=`<a class="b pri" href="${esc(m.zip)}" download>⇩ ZIP</a>`;
+    if(m.url)acts+=`<a class="b" href="${esc(m.url)}?dl=1" download>GLB</a>`;else acts+=`<button class="b" data-m="glb" data-id="${m.id}">⇩ GLB</button>`;
+    if(m.script||m.code)acts+=`<button class="b" data-m="src" data-id="${m.id}">${m.script?'Скрипт':'Код'}</button>`;
+    acts+=`<button class="b" data-m="retry" data-id="${m.id}">Ещё вариант</button>`;
+  }else if(err)acts=`<button class="b pri" data-m="retry" data-id="${m.id}">Повторить</button>`;
+  else acts=`<button class="b" data-m="stop" data-id="${m.id}">Отмена</button>`;
+  const st=m.stats?`${Number(m.stats.triangles||0).toLocaleString('ru-RU')} треуг. · ${m.stats.size?m.stats.size.map(x=>(+x).toFixed(2)).join(' × ')+' м':''}`:'';
+  return `<div class="mc${err?' err':''}" id="mc_${m.id}"><div class="pv${run?' run':''}" style="${m.img?'background-image:url('+m.img+')':''}">${m.img?'':run?'Собираю…':err?'Не получилось':''}</div>
+    <div class="bd"><div class="nm">${esc(m.name)}${eng?'<small>'+eng+'</small>':''}</div>
+    <div class="sg">${esc(err?m.error:run?m.stage:(st||'Готово')+(m.note?'\n'+m.note:''))}</div>
+    ${run?`<div class="bar"><i style="width:${m.progress||3}%"></i></div>`:''}<div class="acts">${acts}</div></div></div>`;
+}
+function updCard(m,p){Object.assign(m,p);save();const el=$('mc_'+m.id);if(el){el.outerHTML=modelCard(m);}else renderChat();}
+const RUNS={};
+function specToSp(spec){
+  const sp=Object.assign(formSpec(),{mode:'text'});
+  ['style','target_polycount','height_m','topology','pbr'].forEach(k=>{if(spec[k]!=null)sp[k]=spec[k];});
+  sp.prompt=String(spec.prompt||spec.title||'')+(Array.isArray(spec.parts)&&spec.parts.length?'\nParts: '+spec.parts.join('; '):'');
+  return sp;
+}
+async function buildModel(spec,old){
+  if(!spec||!(spec.prompt||spec.title)){toast('В предложении нет описания модели');return;}
+  const m=old||{role:'assistant',kind:'model',id:Date.now().toString(36),spec};
+  Object.assign(m,{name:spec.title||String(spec.prompt).slice(0,40),status:'running',stage:'Проверяю сервер…',progress:3,error:'',img:'',zip:'',url:'',code:'',script:'',stats:null,note:''});
+  if(!old)S.chat.push(m);save();renderChat();
+  const ctl=RUNS[m.id]={stop:false};
+  const sp=specToSp(spec);
+  try{
+    if(S.backend&&(!CAPS||!CAPS.blender))await loadCaps();
+    if(S.backend&&CAPS&&CAPS.blender){
+      updCard(m,{engine:'blender',stage:'ИИ пишет скрипт Blender…',progress:8});
+      let script=await askScript(sp),j;
+      for(let t=0;;t++){
+        if(ctl.stop)throw new Error('Отменено');
+        updCard(m,{stage:t?'Пробую исправленный скрипт…':'Сервер принял задачу, Blender собирает…',progress:20});
+        j=await serverJob(Object.assign({},sp,{mode:'blender',engine:'blender',script,pack:true,fit_height:false}),ctl,(st,pr)=>updCard(m,{stage:st,progress:Math.max(20,pr)}));
+        if(j.status==='done')break;
+        if(t<1&&/Ошибка в Blender/.test(j.error||'')){updCard(m,{stage:'Скрипт упал, ИИ исправляет…\n'+String(j.error).split('\n')[0],progress:15});script=await askScript(sp,script,j.error);continue;}
+        throw new Error(j.error||'Ошибка на сервере');
+      }
+      const base=normB(S.backend),url=new URL(j.result_url,base).href;
+      updCard(m,{stage:'Загружаю модель…',progress:96,script});
+      let note=j.note||'';try{await loadUrl(url,m.name);}catch(e){note=(note?note+'\n':'')+'Предпросмотр не загрузился: '+e.message;}
+      updCard(m,{status:'done',url,zip:j.zip_url?new URL(j.zip_url,base).href:'',stats:j.stats,img:thumb(),note});
+      addHist({name:m.name,kind:'blender',url,prompt:sp.prompt,spec:sp});
+    }else{
+      if(!need3d())throw new Error('3D-движок не загрузился — обновите страницу');
+      updCard(m,{engine:'browser',stage:(S.backend?'Blender на сервере недоступен — собираю на устройстве.\n':'')+'ИИ пишет модель…',progress:10});
+      let code=pickJs(await ask([{role:'user',content:'Сделай модель: '+sp.prompt}],JS_SYS(sp))),g;
+      for(let t=0;;t++){
+        if(ctl.stop)throw new Error('Отменено');
+        try{g=buildJs(code);break;}
+        catch(e){if(t>=1)throw new Error('Ошибка в коде модели: '+e.message);
+          updCard(m,{stage:'Код упал, ИИ исправляет…\n'+e.message,progress:40});
+          code=pickJs(await ask([{role:'user',content:'Сделай модель: '+sp.prompt},{role:'assistant',content:'```javascript\n'+code+'\n```'},{role:'user',content:'Ошибка при выполнении: '+e.message+'\nИсправь. Ответь только кодом.'}],JS_SYS(sp)));}
+      }
+      g.name=m.name;setModel(g,m.name);lastJs=code;
+      const box=new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());let tri=0;g.traverse(o=>{if(o.isMesh&&o.geometry){const gg=o.geometry;tri+=(gg.index?gg.index.count:gg.attributes.position.count)/3;}});
+      updCard(m,{status:'done',code,img:thumb(),stats:{triangles:Math.round(tri),size:[box.x,box.y,box.z]}});
+      addHist({name:m.name,kind:'браузер',code,prompt:sp.prompt,spec:sp});
+    }
+    if(innerWidth<=760)toast('Модель готова — она во вьюпорте сверху');
+  }catch(e){let msg=e.message;if(/fetch|Load failed|NetworkError/i.test(msg)&&S.backend)msg=await diag();updCard(m,{status:'error',error:msg});}
+  finally{delete RUNS[m.id];}
+}
+async function serverJob(body,ctl,onSt){
+  const base=normB(S.backend);
+  let r=await fetch(base+'/generate',{method:'POST',headers:Object.assign({'content-type':'application/json'},authH()),body:JSON.stringify(body)});
+  if(!r.ok){let t=await r.text();try{t=JSON.parse(t).error||t;}catch(e){}throw new Error('Сервер ответил '+r.status+': '+String(t).slice(0,300));}
+  const {id}=await r.json();if(!id)throw new Error('Сервер не вернул id задачи');
+  for(;;){
+    await new Promise(z=>setTimeout(z,2000));
+    if(ctl.stop){fetch(base+'/jobs/'+id+'/cancel',{method:'POST',headers:authH()}).catch(()=>{});throw new Error('Отменено');}
+    r=await fetch(base+'/jobs/'+id,{headers:authH()});const j=await r.json().catch(()=>({status:'error',error:'Статус задачи: '+r.status}));
+    if(j.status==='done'||j.status==='error')return j;
+    onSt(j.stage||'Blender работает…',j.progress||0);
+  }
+}
+function modelAction(a,id){
+  const m=S.chat.find(x=>x.id===id&&x.kind==='model');if(!m)return;
+  if(a==='stop'){if(RUNS[id])RUNS[id].stop=true;return;}
+  if(a==='retry'){buildModel(m.spec,m);return;}
+  if(a==='src'){S.chat.push({role:'assistant',content:(m.script?'Скрипт Blender для «'+m.name+'»:\n```python\n'+m.script:'Код модели «'+m.name+'» (three.js):\n```javascript\n'+m.code)+'\n```'});save();renderChat();return;}
+  const open=()=>{if(m.code){const g=buildJs(m.code);setModel(g,m.name);return Promise.resolve();}return loadUrl(m.url,m.name);};
+  if(a==='open'){open().then(()=>{if(innerWidth<=760)toast('Модель во вьюпорте сверху');}).catch(e=>toast('Не удалось открыть: '+e.message));}
+  if(a==='glb'){open().then(()=>$('vSave').click()).catch(e=>toast(e.message));}
+}
 let busy=false;
 async function send(text,opts){
   const v=(text!=null?text:$('cInp').value).trim();if(!v||busy)return;
@@ -830,8 +944,9 @@ async function send(text,opts){
   const m={role:'user',content:v};if(opts&&opts.img)m.img=opts.img;
   if(!(opts&&opts.hidden))S.chat.push(m);
   busy=true;renderChat(true);
-  try{const hist=S.chat.filter(x=>!x.err).slice(-20);const ans=await ask(opts&&opts.hidden?hist.concat(m):hist);
-    if(opts&&opts.onAnswer)opts.onAnswer(ans);else S.chat.push({role:'assistant',content:ans||'(пустой ответ)'});}
+  try{const hist=S.chat.filter(x=>!x.err&&x.kind!=='model').slice(-20);const ans=await ask(opts&&opts.hidden?hist.concat(m):hist);
+    if(opts&&opts.onAnswer)opts.onAnswer(ans);else{S.chat.push({role:'assistant',content:ans||'(пустой ответ)'});
+      const sp=lastSpec(ans);if(sp&&S.autoBuild){busy=false;save();renderChat();buildModel(sp);return;}}}
   catch(e){S.chat.push({role:'assistant',err:1,content:e.message});}
   busy=false;save();renderChat();
 }
@@ -854,6 +969,8 @@ $('mtabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.datase
 $('chatBtn').onclick=()=>{const on=$('app').classList.contains('chat');if(innerWidth>1100){$('right').scrollIntoView();$('cInp').focus();return;}setTab(on?'create':'chat');};
 
 // ---------- Старт ----------
+S.chat.forEach(m=>{if(m.kind==='model'&&m.status==='running'){m.status='error';m.error='Прервано: страница была закрыта во время сборки';}});
+$('autoB').checked=!!S.autoBuild;$('autoB').onchange=()=>{S.autoBuild=$('autoB').checked;save();toast(S.autoBuild?'Модели будут собираться сразу':'Сборка по кнопке «Собрать модель»');};
 fillSlots();syncForm();renderHist();renderChat();loadCaps();
 try{await loadThree();initVP();applyLight();setModel(demoModel(),'Демо: кристалл');}
 catch(e){console.error(e);const d=document.createElement('div');d.className='vpfail';d.innerHTML='<b>3D-вьюпорт не загрузился</b><br>Не удалось скачать three.js с CDN. Проверьте интернет / VPN и обновите страницу. Форма и агент работают.';vp.appendChild(d);}
