@@ -217,6 +217,10 @@ details.adv summary::-webkit-details-marker{display:none}
       <button class="mode" data-m="blender"><svg class="i"><use href="#i-blender"/></svg>Скрипт Blender</button>
     </div>
 
+    <div class="lab">Движок</div>
+    <div class="seg" id="engine"><button data-v="auto" class="on">Авто</button><button data-v="ai">ИИ-3D</button><button data-v="blender">Blender + ИИ</button></div>
+    <div class="note" id="capNote" style="text-align:left;margin:6px 2px 0"></div>
+
     <div id="imgBox" class="hidden">
       <div class="lab">Референс</div>
       <div class="drop" id="imgDrop"><input type="file" id="imgFile" accept="image/*" class="hidden"><div id="imgInner"><svg class="i"><use href="#i-upload"/></svg><br>Нажмите или перетащите картинку<br><small>PNG / JPG · лучше на однотонном фоне</small></div></div>
@@ -345,7 +349,7 @@ let tt;const toast=t=>{const e=$('toast');e.textContent=t;e.style.opacity=1;clea
 // ---------- Состояние ----------
 const KEY3D='ai3d_v1',SLOTKEY='aichat_slots_v1',CONNKEY='aichat_conn_v1';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}};
-const S=Object.assign({mode:'text',style:'realistic',anim:'idle',topo:'quad',poly:30000,chat:[],hist:[],backend:'',btoken:'',slotId:''},load(KEY3D,{}));
+const S=Object.assign({engine:'auto',mode:'text',style:'realistic',anim:'idle',topo:'quad',poly:30000,chat:[],hist:[],backend:'',btoken:'',slotId:''},load(KEY3D,{}));
 const save=()=>{try{localStorage.setItem(KEY3D,JSON.stringify(S));}catch(e){
   // не влезло — режем историю превью
   S.hist=S.hist.slice(0,8);try{localStorage.setItem(KEY3D,JSON.stringify(S));}catch(_){}}};
@@ -372,7 +376,7 @@ function applyMode(){
 }
 function pickIn(id,key){document.querySelectorAll('#'+id+' [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===String(S[key])));}
 function syncForm(){
-  applyMode();pickIn('styles','style');pickIn('anims','anim');pickIn('topo','topo');
+  applyMode();pickIn('engine','engine');pickIn('styles','style');pickIn('anims','anim');pickIn('topo','topo');
   $('poly').value=S.poly;$('polyV').textContent=(+S.poly).toLocaleString('ru-RU');
   if(S.prompt!=null)$('prompt').value=S.prompt;
   $('srvNote').innerHTML=S.backend?'Сервер: '+esc(S.backend.replace(/^https?:\/\//,'')):'Сервер генерации не подключён · <button class="lnk" id="srvLink">настроить</button>';
@@ -381,6 +385,7 @@ function syncForm(){
 $('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;save();applyMode();};
 $('styles').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.style=b.dataset.v;save();pickIn('styles','style');};
 $('anims').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.anim=b.dataset.v;save();pickIn('anims','anim');};
+$('engine').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.engine=b.dataset.v;save();pickIn('engine','engine');};
 $('topo').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.topo=b.dataset.v;save();pickIn('topo','topo');};
 $('poly').oninput=()=>{S.poly=+$('poly').value;$('polyV').textContent=S.poly.toLocaleString('ru-RU');save();};
 $('polyPresets').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.poly=+b.dataset.v;$('poly').value=S.poly;$('polyV').textContent=S.poly.toLocaleString('ru-RU');save();};
@@ -544,43 +549,114 @@ function showJob(st){
     <div class="acts">${st.acts||''}<button class="b" data-j="close">${st.status==='running'||st.status==='queued'?'Скрыть':'Закрыть'}</button></div>`;
 }
 $('job').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;const a=b.dataset.j;
-  if(a==='close')$('job').classList.add('hidden');if(a==='cfg')openCfg();if(a==='stop'&&job){job.stop=true;}};
+  if(a==='close')$('job').classList.add('hidden');if(a==='cfg')openCfg();
+  if(a==='script'&&lastScript){S.chat.push({role:'assistant',content:'Скрипт Blender, по которому собрана модель:\n```python\n'+lastScript+'\n```'});save();renderChat();setTab('chat');}if(a==='stop'&&job){job.stop=true;}};
 const pxTok=()=>{const m=/[?&]t=([^&]+)/.exec(proxy());return m?decodeURIComponent(m[1]):'';};
 const btok=()=>S.btoken||pxTok();
 const authH=()=>btok()?{'Authorization':'Bearer '+btok()}:{};
 const normB=u=>{u=String(u||'').trim().replace(/\/+$/,'');try{const p=new URL(u);if(p.pathname==='/'||p.pathname==='')u=p.origin+'/3d';}catch(e){}return u;};
-async function generate(){
+const SCRIPT_SYS=sp=>`Ты пишешь скрипт Python для Blender 4.2 (модуль bpy), который строит 3D-модель с нуля для игры.
+Правила:
+- Сцена уже пустая. Не удаляй и не создавай камеры и свет, ничего не рендери и не сохраняй, не читай файлы, не используй os, subprocess и сеть.
+- Строй из примитивов (bpy.ops.mesh.primitive_*), bmesh, модификаторов (Bevel, Mirror, Array, Solidify, Boolean, Subdivision). Модификаторы можно не применять — сервер применит сам.
+- Каждой детали понятное имя на английском и материал Principled BSDF (Base Color, Metallic, Roughness) с правдоподобными цветами.
+- Реальный масштаб в метрах. Высота всей модели примерно ${sp.height_m||1} м. Модель стоит на z=0, по центру.
+- Бюджет примерно ${sp.target_polycount||30000} треугольников. Стиль: ${sp.style}.
+- Делай узнаваемую форму из многих деталей (обычно 15–60), с фасками и пропорциями как у настоящего предмета.
+- Код должен работать в фоновом режиме (blender -b), без bpy.context.area и операторов, которым нужен экран.
+Ответь ТОЛЬКО кодом в одном блоке \`\`\`python.`;
+const pickCode=t=>{const m=/```(?:python|py)?\s*\n([\s\S]*?)```/i.exec(t||'');return (m?m[1]:String(t||'')).trim();};
+async function askScript(sp,prev,err){
+  const msgs=[{role:'user',content:'Сделай модель: '+sp.prompt+(sp.negative_prompt?'\nИзбегай: '+sp.negative_prompt:'')}];
+  if(prev){msgs.push({role:'assistant',content:'```python\n'+prev+'\n```'});msgs.push({role:'user',content:'Blender выдал ошибку:\n'+err.slice(0,1500)+'\nИсправь скрипт. Ответь только кодом.'});}
+  const code=pickCode(await ask(msgs,SCRIPT_SYS(sp)));
+  if(!/bpy/.test(code))throw new Error('ИИ не прислал скрипт Blender. Попробуйте ещё раз или другую модель.');
+  return code;
+}
+let CAPS=null;
+async function loadCaps(){
+  CAPS=null;if(!S.backend){renderCaps();return;}
+  renderCaps('Проверяю сервер…');
+  try{const r=await fetch(normB(S.backend)+'/health');CAPS=r.ok?await r.json():null;}catch(e){}
+  renderCaps();
+}
+function renderCaps(t){
+  const el=$('capNote');if(!el)return;
+  if(t){el.textContent=t;return;}
+  if(!S.backend){el.textContent='';return;}
+  if(!CAPS){el.innerHTML='Сервер не ответил на /3d/health · <button class="lnk" id="capRe">повторить</button>';const b=$('capRe');if(b)b.onclick=loadCaps;return;}
+  el.innerHTML='ИИ-3D: '+(CAPS.ai?'<b style="color:var(--ok)">'+esc(CAPS.ai)+'</b>':'<span title="Render → Environment → MESHY_API_KEY или TRIPO_API_KEY">нет ключа</span>')+
+    ' · Blender: '+(CAPS.blender?'<b style="color:var(--ok)">'+esc(CAPS.blender)+'</b>':'не установлен');
+}
+function pickEngine(){
+  const m=S.mode,e=S.engine||'auto',ai=CAPS&&CAPS.ai,bl=CAPS&&CAPS.blender;
+  if(m==='blender')return 'script';
+  if(e==='blender'){if(m==='text')return 'script';if(m==='remesh')return 'blender';return 'need-ai';}
+  if(e==='ai')return 'ai';
+  if(m==='text'&&CAPS&&!ai&&bl)return 'script';
+  if(m==='remesh'&&CAPS&&!ai&&bl)return 'blender';
+  return 'ai';
+}
+async function generate(opts){
+  opts=opts||{};
   const sp=formSpec();
-  if(S.mode==='image'&&!refImg){toast('Добавьте картинку');return;}
-  if(!sp.prompt&&S.mode!=='image'){toast('Опишите, что сделать');$('prompt').focus();return;}
-  const title=(MODES[S.mode].btn)+(sp.prompt?': '+sp.prompt.slice(0,40):'');
+  if(opts.script){sp.mode='blender';if(!sp.prompt)sp.prompt='Скрипт из чата';}
+  if(sp.mode==='image'&&!refImg){toast('Добавьте картинку');return;}
+  if(!sp.prompt&&sp.mode!=='image'&&!opts.script){toast('Опишите, что сделать');$('prompt').focus();return;}
+  const title=(opts.script?'Скрипт Blender':MODES[sp.mode].btn)+(sp.prompt&&!opts.script?': '+sp.prompt.slice(0,40):'');
   if(!S.backend){
     addHist({name:sp.prompt.slice(0,30)||'Запрос',kind:'черновик',prompt:sp.prompt,spec:sp});
-    showJob({mode:S.mode,title,status:'error',progress:0,msg:'Сервер генерации ещё не подключён. Запрос сохранён в историю: когда поднимем сервер с Blender на Render, его можно будет запустить заново одним нажатием.',acts:'<button class="b pri" data-j="cfg">Подключить сервер</button>'});return;}
-  const body=Object.assign({},sp);if(S.mode==='image')body.image=refImg;
-  if(['texture','remesh','rig'].includes(S.mode)&&model){body.source_glb=await exportB64();}
+    showJob({mode:sp.mode,title,status:'error',progress:0,msg:'Сервер генерации не подключён. Запрос сохранён в историю.',acts:'<button class="b pri" data-j="cfg">Подключить сервер</button>'});return;}
+  if(!CAPS)await loadCaps();
+  const eng=opts.script?'script':pickEngine();
+  if(eng==='need-ai'){toast('Этот режим умеет только ИИ-3D (Meshy). Выберите движок «Авто» или «ИИ-3D»');return;}
+  const body=Object.assign({},sp,{engine:eng==='script'||eng==='blender'?'blender':S.engine||'auto'});
+  if(sp.mode==='image')body.image=refImg;
+  if(['texture','remesh','rig'].includes(sp.mode)){if(!model){toast('Сначала откройте модель во вьюпорте');return;}body.source_glb=await exportB64();}
   $('genBtn').disabled=true;job={stop:false};
-  showJob({mode:S.mode,title,status:'queued',progress:2,msg:'Отправляю задачу на сервер…',acts:'<button class="b" data-j="stop">Отмена</button>'});
+  const stopBtn='<button class="b" data-j="stop">Отмена</button>';
+  const base=normB(S.backend);
+  let script=opts.script||null,tries=0;
   try{
-    const base=normB(S.backend);
-    let r=await fetch(base+'/generate',{method:'POST',headers:Object.assign({'content-type':'application/json'},authH()),body:JSON.stringify(body)});
-    if(!r.ok)throw new Error('Сервер ответил '+r.status+': '+(await r.text()).slice(0,300));
-    const {id}=await r.json();if(!id)throw new Error('Сервер не вернул id задачи');
     for(;;){
-      if(job.stop){fetch(base+'/jobs/'+id+'/cancel',{method:'POST',headers:authH()}).catch(()=>{});throw new Error('Отменено');}
-      await new Promise(z=>setTimeout(z,2000));
-      r=await fetch(base+'/jobs/'+id,{headers:authH()});if(!r.ok)throw new Error('Статус задачи: '+r.status);
-      const j=await r.json();
-      if(j.status==='error')throw new Error(j.error||'Ошибка на сервере');
-      showJob({mode:S.mode,title,status:j.status,progress:j.progress||0,msg:j.stage||j.message||'',acts:j.status==='done'?'':'<button class="b" data-j="stop">Отмена</button>'});
-      if(j.status==='done'){
-        const url=/^https?:/.test(j.result_url||'')?j.result_url:base+'/'+String(j.result_url||'').replace(/^\/+/,'');
-        await loadUrl(url,sp.prompt.slice(0,30)||'Модель');addHist({name:sp.prompt.slice(0,30)||'Модель',kind:S.mode,url,prompt:sp.prompt,spec:sp});
-        showJob({mode:S.mode,title,status:'done',progress:100,msg:'Модель загружена во вьюпорт.'});break;}
+      if(eng==='script'&&!script){
+        showJob({mode:'blender',title,status:'running',progress:3,msg:'ИИ пишет скрипт Blender…',acts:stopBtn});
+        script=await askScript(sp);
+      }
+      if(script)body.script=script;
+      showJob({mode:sp.mode,title,status:'queued',progress:5,msg:'Отправляю задачу на сервер…',acts:stopBtn});
+      let r=await fetch(base+'/generate',{method:'POST',headers:Object.assign({'content-type':'application/json'},authH()),body:JSON.stringify(body)});
+      if(!r.ok){let t=await r.text();try{t=JSON.parse(t).error||t;}catch(e){}throw new Error('Сервер ответил '+r.status+': '+String(t).slice(0,300));}
+      const {id}=await r.json();if(!id)throw new Error('Сервер не вернул id задачи');
+      let j;
+      for(;;){
+        if(job.stop){fetch(base+'/jobs/'+id+'/cancel',{method:'POST',headers:authH()}).catch(()=>{});throw new Error('Отменено');}
+        await new Promise(z=>setTimeout(z,2000));
+        r=await fetch(base+'/jobs/'+id,{headers:authH()});j=await r.json().catch(()=>({status:'error',error:'Статус задачи: '+r.status}));
+        if(j.status==='error'||j.status==='done')break;
+        showJob({mode:sp.mode,title,status:j.status,progress:j.progress||0,msg:(j.provider?'['+j.provider+'] ':'')+(j.stage||''),acts:stopBtn});
+      }
+      if(j.status==='error'){
+        // скрипт ИИ упал в Blender — просим ИИ исправить (один раз)
+        if(eng==='script'&&!opts.script&&tries<1&&/Ошибка в Blender/.test(j.error||'')){tries++;
+          showJob({mode:'blender',title,status:'running',progress:3,msg:'Скрипт упал, ИИ исправляет…\n'+String(j.error).split('\n')[0],acts:stopBtn});
+          script=await askScript(sp,script,j.error);continue;}
+        throw new Error(j.error||'Ошибка на сервере');
+      }
+      const url=new URL(j.result_url,base).href,name=(opts.script?'Скрипт':sp.prompt.slice(0,30))||'Модель';
+      await loadUrl(url,name);
+      addHist({name,kind:sp.mode,url,prompt:sp.prompt,spec:sp});
+      const dl=j.download_url?new URL(j.download_url,base).href:'';
+      if(script)lastScript=script;
+      showJob({mode:sp.mode,title,status:'done',progress:100,
+        msg:'Готово'+(j.provider?' ('+j.provider+')':'')+(j.stats&&j.stats.triangles?' · '+Number(j.stats.triangles).toLocaleString('ru-RU')+' треуг.':'')+(j.note?'\n'+j.note:''),
+        acts:(dl?'<a class="b pri" href="'+esc(dl)+'" download style="text-decoration:none">Скачать .'+esc(dl.split('.').pop())+'</a>':'')+(script?'<button class="b" data-j="script">Скрипт</button>':'')});
+      break;
     }
-  }catch(e){let m=e.message;if(/fetch|Load failed|NetworkError/i.test(m))m=await diag();showJob({mode:S.mode,title,status:'error',progress:0,msg:m});}
+  }catch(e){let m=e.message;if(/fetch|Load failed|NetworkError/i.test(m))m=await diag();showJob({mode:sp.mode,title,status:'error',progress:0,msg:m});}
   finally{$('genBtn').disabled=false;job=null;}
 }
+let lastScript='';
 async function diag(){
   const base=normB(S.backend);let o='';try{o=new URL(base).origin;}catch(e){return 'Неверный адрес сервера: '+base;}
   try{const r=await fetch(base+'/health');if(r.ok)return 'Сервер отвечает, но запрос генерации не прошёл. Повторите через минуту.';
@@ -590,14 +666,14 @@ async function diag(){
 }
 function exportB64(){return new Promise(ok=>{if(!renderer||!model)return ok(null);const sm=shadeMode;shadeMode='lit';applyShade();new GLTFExporter().parse(model,buf=>{shadeMode=sm;applyShade();
   let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));ok(btoa(s));},()=>{shadeMode=sm;applyShade();ok(null);},{binary:true});});}
-$('genBtn').onclick=generate;
+$('genBtn').onclick=()=>generate();
 
 // ---------- Настройки сервера ----------
 function openCfg(){
   const m=$('modal');m.classList.remove('hidden');
   m.innerHTML=`<div class="card"><h3>Сервер генерации (Blender)</h3>
   <p>Сюда подключим наш сервер на Render, который будет запускать ИИ-генерацию и Blender (ремеш, текстуры, риг, рендер превью). Пока его нет, кнопка «Сгенерировать» сохраняет запрос в историю.</p>
-  <div class="lab">Адрес сервера</div><input class="f" id="bUrl" placeholder="https://robloxsc.onrender.com" value="${esc(S.backend)}">
+  <div class="lab">Адрес сервера</div><input class="f" id="bUrl" placeholder="https://robloxsc-3d.onrender.com" value="${esc(S.backend)}">
   <div class="lab">Токен (необязательно)</div><input class="f" id="bTok" type="password" placeholder="${pxTok()?'берётся из адреса прокси':'PROXY_TOKEN'}" value="${esc(S.btoken)}">
   <div class="lab">Как сервер должен отвечать</div>
   <pre>POST /3d/generate       → {"id":"abc"}
@@ -612,10 +688,10 @@ $('modal').onclick=async e=>{
   if(e.target.id==='modal'){$('modal').classList.add('hidden');return;}
   const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
   if(c==='x')$('modal').classList.add('hidden');
-  if(c==='save'){S.backend=$('bUrl').value.trim().replace(/\/+$/,'');S.btoken=$('bTok').value.trim();save();syncForm();$('modal').classList.add('hidden');toast(S.backend?'Сервер сохранён':'Сервер отключён');}
+  if(c==='save'){S.backend=$('bUrl').value.trim().replace(/\/+$/,'');S.btoken=$('bTok').value.trim();save();syncForm();$('modal').classList.add('hidden');toast(S.backend?'Сервер сохранён':'Сервер отключён');loadCaps();}
   if(c==='test'){const u=normB($('bUrl').value),r=$('bRes');if(!u){r.textContent='Введите адрес';return;}r.textContent='Проверяю… (Render может просыпаться до минуты)';
     try{const t=$('bTok').value.trim()||pxTok();const x=await fetch(u+'/health',{headers:t?{'Authorization':'Bearer '+t}:{}});const j=await x.json().catch(()=>({}));
-      r.textContent=x.ok?'✓ Сервер отвечает · генератор: '+(j.generator||'пока не установлен'):'Сервер ответил '+x.status;}catch(err){r.textContent='Нет 3D-адресов на сервере или он спит ('+err.message+'). Если Render ещё не развернул новую версию — Manual Deploy.';}}
+      r.textContent=x.ok?'✓ Сервер отвечает · ИИ-3D: '+(j.ai||'нет ключа')+' · Blender: '+(j.blender||'не установлен'):'Сервер ответил '+x.status;}catch(err){r.textContent='Нет 3D-адресов на сервере или он спит ('+err.message+'). Если Render ещё не развернул новую версию — Manual Deploy.';}}
 };
 $('cfgBtn').onclick=openCfg;
 
@@ -643,7 +719,7 @@ function parseUrl(raw){let u=trimUrl(raw),forced='';
 function formats(sl){const {forced}=parseUrl(sl.url);if(forced)return [forced];if(sl.format==='openai'||sl.format==='anthropic')return [sl.format];
   if(sl.detected)return [sl.detected,sl.detected==='openai'?'anthropic':'openai'];return /anthropic\.com/i.test(sl.url)?['anthropic','openai']:['openai','anthropic'];}
 function viaProxy(url,sl){const px=proxy();if(!px||sl.noProxy)return url;const m=/\{url\}|%7Burl%7D/i;return m.test(px)?px.replace(m,()=>encodeURIComponent(url)):px.replace(/\/+$/,'')+'/'+url;}
-async function ask(msgs){
+async function ask(msgs,sysOverride){const SYSP=sysOverride||SYS;
   const sl=slots().find(s=>s.id===S.slotId);
   if(!sl||!sl.url||!sl.key)throw new Error('Нет модели ИИ. Добавьте слот (адрес API, ключ, модель) в обычном чате: Настройки → Модель.');
   const {base}=parseUrl(sl.url),errs=[];
@@ -653,7 +729,7 @@ async function ask(msgs){
     const content=m=>{if(m.role!=='user'||!m.img)return m.content;
       const [hd,b]=m.img.split(',');return fmt==='anthropic'?[{type:'image',source:{type:'base64',media_type:hd.slice(5,hd.indexOf(';')),data:b}},{type:'text',text:m.content}]:[{type:'image_url',image_url:{url:m.img}},{type:'text',text:m.content}];};
     const ms=msgs.map(m=>({role:m.role,content:content(m)}));
-    const body=fmt==='anthropic'?{model:sl.model,max_tokens:4000,system:SYS,messages:ms}:{model:sl.model,max_tokens:4000,messages:[{role:'system',content:SYS}].concat(ms)};
+    const body=fmt==='anthropic'?{model:sl.model,max_tokens:8000,system:SYSP,messages:ms}:{model:sl.model,max_tokens:8000,messages:[{role:'system',content:SYSP}].concat(ms)};
     let r;try{r=await fetch(viaProxy(url,sl),{method:'POST',headers:h,body:JSON.stringify(body)});}catch(e){errs.push(e.message+(proxy()?' (прокси не ответил — Render может просыпаться до минуты)':' (возможно, нужен прокси: Настройки → Модель → Прокси в обычном чате)'));continue;}
     if(!r.ok){errs.push(fmt+' '+r.status+': '+(await r.text()).slice(0,300));continue;}
     const j=await r.json();
@@ -662,13 +738,15 @@ async function ask(msgs){
   }
   throw new Error(errs.join('\n'));
 }
+const MDB=[];
 function md(t){
   const specs=[];
   t=t.replace(/```spec\s*([\s\S]*?)```/g,(m,j)=>{try{specs.push(JSON.parse(j.trim()));return '\u0000S'+(specs.length-1)+'\u0000';}catch(e){return m;}});
-  const blocks=[];t=t.replace(/```(\w*)\n?([\s\S]*?)```/g,(m,l,c)=>{blocks.push(c);return '\u0000C'+(blocks.length-1)+'\u0000';});
+  const blocks=[];t=t.replace(/```(\w*)\n?([\s\S]*?)```/g,(m,l,c)=>{blocks.push({l,c});return '\u0000C'+(blocks.length-1)+'\u0000';});
   let h=esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/^#+\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-*]\s+/gm,'• ');
   h=h.split(/\n{2,}/).map(p=>'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
-  h=h.replace(/\u0000C(\d+)\u0000/g,(m,i)=>'</p><pre>'+esc(blocks[+i])+'</pre><p>');
+  h=h.replace(/\u0000C(\d+)\u0000/g,(m,i)=>{const b=blocks[+i];const run=/^py/i.test(b.l)&&/bpy/.test(b.c);return '</p><pre>'+esc(b.c)+'</pre>'+(run?'<div class="acts" style="display:flex;gap:6px;margin:-4px 0 10px"><button class="b pri" data-run="'+i+'">▶ Запустить в Blender</button><button class="b" data-copy="'+i+'">Копировать</button></div>':'')+'<p>';});
+  MDB.push(blocks);h='<span data-mdb="'+(MDB.length-1)+'"></span>'+h;
   h=h.replace(/\u0000S(\d+)\u0000/g,(m,i)=>{const s=specs[+i];return '</p><div class="spec"><div class="st">✦ Задание для генерации</div><div class="kv">'+
     [['Режим',s.mode],['Стиль',s.style],['Полигоны',s.target_polycount&&(+s.target_polycount).toLocaleString('ru-RU')],['Топология',s.topology],['Промпт',s.prompt]].filter(x=>x[1]).map(x=>x[0]+': <b>'+esc(x[1])+'</b>').join('<br>')+
     `</div><div class="acts"><button class="b pri" data-spec='${esc(JSON.stringify(s))}'>Перенести в форму</button><button class="b" data-specgo='${esc(JSON.stringify(s))}'>Перенести и запустить</button></div></div><p>`;});
@@ -683,6 +761,9 @@ function renderChat(busy){
   c.scrollTop=c.scrollHeight;
 }
 $('chat').onclick=e=>{
+  const rb=e.target.closest('[data-run],[data-copy]');if(rb){const bb=rb.closest('.bb'),k=bb&&bb.querySelector('[data-mdb]'),bl=k&&MDB[+k.dataset.mdb],c=bl&&bl[+(rb.dataset.run||rb.dataset.copy)];if(!c)return;
+    if(rb.dataset.copy){navigator.clipboard&&navigator.clipboard.writeText(c.c).then(()=>toast('Скопировано'));return;}
+    if(innerWidth<=760)setTab('create');generate({script:c.c});return;}
   const s=e.target.closest('.sugg button');if(s){$('cInp').value=s.textContent;send();return;}
   const a=e.target.closest('[data-spec],[data-specgo]');if(!a)return;
   try{applySpec(JSON.parse(a.dataset.spec||a.dataset.specgo));if(a.dataset.specgo)generate();if(innerWidth<=760)setTab('create');}catch(err){toast('Не удалось прочитать задание');}
@@ -718,7 +799,7 @@ $('mtabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.datase
 $('chatBtn').onclick=()=>{const on=$('app').classList.contains('chat');if(innerWidth>1100){$('right').scrollIntoView();$('cInp').focus();return;}setTab(on?'create':'chat');};
 
 // ---------- Старт ----------
-fillSlots();syncForm();renderHist();renderChat();
+fillSlots();syncForm();renderHist();renderChat();loadCaps();
 try{await loadThree();initVP();applyLight();setModel(demoModel(),'Демо: кристалл');}
 catch(e){console.error(e);const d=document.createElement('div');d.className='vpfail';d.innerHTML='<b>3D-вьюпорт не загрузился</b><br>Не удалось скачать three.js с CDN. Проверьте интернет / VPN и обновите страницу. Форма и агент работают.';vp.appendChild(d);}
 window.addEventListener('storage',e=>{if(e.key===SLOTKEY)fillSlots();});

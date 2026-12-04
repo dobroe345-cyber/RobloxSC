@@ -30,3 +30,13 @@ Settings → Pages → Source: Deploy from a branch → Branch `main`, папк�
    - URL: `https://robloxsc.onrender.com/mcp?t=ВАШ_PROXY_TOKEN`
    - либо URL без `?t=` и заголовок `Authorization: Bearer ВАШ_PROXY_TOKEN`
    - транспорт: Streamable HTTP
+
+## 5. 3D Agent (`docs/3d.html`) — сервис `robloxsc-3d` (Blender + ИИ-3D)
+Отдельный Docker-сервис: тот же `server.py` + Blender 4.2 (`Dockerfile`), адреса `/3d/...` (`gen3d.py`, `blender_job.py`).
+
+1. render.com → New → Blueprint → репозиторий `robloxSC` (или Blueprints → Sync) — Render создаст `robloxsc-3d` из `render.yaml`.
+   Без Blueprint: New → Web Service → репозиторий → Language: **Docker** → Instance: Free → в Environment добавить `PROXY_TOKEN` (тот же, что у прокси).
+2. Первая сборка 5–10 минут (скачивается Blender). Проверка: `https://robloxsc-3d.onrender.com/3d/health` → `"blender": "4.2.3"`.
+3. ИИ-генерация (необязательно): Environment → `MESHY_API_KEY` (meshy.ai → API Keys) и/или `TRIPO_API_KEY`.
+   Без ключей работает движок «Blender + ИИ»: ИИ из чата пишет скрипт, Blender собирает модель.
+4. В 3D Agent → ⚙ → адрес `https://robloxsc-3d.onrender.com` → Проверить → Сохранить.

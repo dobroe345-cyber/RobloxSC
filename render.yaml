@@ -14,3 +14,21 @@ services:
         sync: false
       - key: PYTHON_VERSION
         value: 3.11.9
+
+  # 3D Agent: Blender + ИИ-генерация моделей (Docker). Адрес вписать в 3D Agent → ⚙.
+  - type: web
+    name: robloxsc-3d
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /3d/health
+    envVars:
+      - key: PROXY_TOKEN
+        fromService:
+          type: web
+          name: robloxsc-proxy
+          envVarKey: PROXY_TOKEN
+      - key: MESHY_API_KEY
+        sync: false
+      - key: TRIPO_API_KEY
+        sync: false
