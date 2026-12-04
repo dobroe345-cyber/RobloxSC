@@ -664,7 +664,12 @@ async function generate(opts){
   opts=opts||{};
   const sp=formSpec();
   if(opts.code)return runBrowser(sp,opts);
-  if((S.engine||'browser')==='browser'){
+  let useBrowser=(S.engine||'browser')==='browser';
+  if(!useBrowser&&S.engine==='blender'&&['text','blender'].includes(S.mode)&&!opts.script){
+    if(S.backend&&!(CAPS&&CAPS.blender))await loadCaps();
+    if(!(S.backend&&CAPS&&CAPS.blender)){useBrowser=true;toast(S.backend&&CAPS?'На сервере нет Blender — собираю на устройстве':'Сервер с Blender не отвечает — собираю на устройстве');}
+  }
+  if(useBrowser){
     if(!['text','blender'].includes(S.mode)){toast('Этот режим работает только через сервер (Blender или Meshy). Для моделей по тексту — «Текст → 3D»');return;}
     if(!sp.prompt){toast('Опишите, что сделать');$('prompt').focus();return;}
     return runBrowser(sp,{});
