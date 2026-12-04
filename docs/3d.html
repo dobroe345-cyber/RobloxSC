@@ -1018,7 +1018,9 @@ $('autoB').checked=!!S.autoBuild;$('autoB').onchange=()=>{S.autoBuild=$('autoB')
 fillSlots();syncForm();renderHist();renderChat();loadCaps();
 try{await loadThree();initVP();applyLight();setModel(demoModel(),'Демо: кристалл');}
 catch(e){console.error(e);const d=document.createElement('div');d.className='vpfail';d.innerHTML='<b>3D-вьюпорт не загрузился</b><br>Не удалось скачать three.js с CDN. Проверьте интернет / VPN и обновите страницу. Форма и агент работают.';vp.appendChild(d);}
-window.addEventListener('storage',e=>{if(e.key===SLOTKEY)fillSlots();});
+window.addEventListener('storage',e=>{if(e.key===SLOTKEY){fillSlots();renderCaps();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){fillSlots();renderCaps();}});
+window.addEventListener('pageshow',()=>{fillSlots();renderCaps();});
 </script>
 </body>
 </html>

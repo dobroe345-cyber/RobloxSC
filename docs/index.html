@@ -594,9 +594,14 @@ if(!S||!Array.isArray(S.tabs)){
   if(S&&S.prefs&&S.prefs.maxTokens===4096)S.prefs.maxTokens=16000;
 }
 if(!S||!S.tabs.length){const s=newSlot('Opus 5.5');S={slots:[s],tabs:[newTab(s.id)],active:null,prefs:defPrefs()};}
+function goneOf(o){o.gone=o.gone||{};o.gone.slots=Array.isArray(o.gone.slots)?o.gone.slots:[];o.gone.tabs=Array.isArray(o.gone.tabs)?o.gone.tabs:[];return o.gone;}
+function bury(kind,id){const g=goneOf(S);if(!g[kind].includes(id))g[kind].push(id);g[kind]=g[kind].slice(-300);}
+function unbury(kind,id){const g=goneOf(S);g[kind]=g[kind].filter(x=>x!==id);}
 function norm(){
   S.prefs=Object.assign(defPrefs(),S.prefs);
+  {const g=goneOf(S);if(Array.isArray(S.slots))S.slots=S.slots.filter(s=>!g.slots.includes(s.id));if(Array.isArray(S.tabs))S.tabs=S.tabs.filter(t=>!g.tabs.includes(t.id));}
   if(!Array.isArray(S.slots)||!S.slots.length)S.slots=[newSlot('Opus 5.5')];
+  if(!Array.isArray(S.tabs)||!S.tabs.length)S.tabs=[newTab(S.slots[0].id)];
   S.tabs.forEach(t=>{
     if(!S.slots.some(s=>s.id===t.slotId))t.slotId=S.slots[0].id;
     if(!Array.isArray(t.messages))t.messages=[];if(!t.files)t.files={};
@@ -636,7 +641,7 @@ function recover(){
   try{const b=JSON.parse(localStorage.getItem(SLOTKEY));if(b&&b.prefs)['proxy','ghToken','gameUrl'].forEach(k=>{if(!S.prefs[k]&&b.prefs[k]){S.prefs[k]=b.prefs[k];fixed=true;}});}catch(e){}
   const fill=(s,o,fields)=>fields.forEach(f=>{if(!s[f]&&o[f]){s[f]=o[f];fixed=true;}});
   try{const b=JSON.parse(localStorage.getItem(SLOTKEY));
-    if(b&&Array.isArray(b.slots))b.slots.forEach(bs=>{const s=S.slots.find(x=>x.id===bs.id);if(!s){S.slots.push(bs);fixed=true;}else fill(s,bs,['name','url','key','model']);if(bs.noProxy&&s.noProxy===undefined)s.noProxy=true;});}catch(e){}
+    if(b&&Array.isArray(b.slots))b.slots.forEach(bs=>{if(goneOf(S).slots.includes(bs.id))return;const s=S.slots.find(x=>x.id===bs.id);if(!s){S.slots.push(bs);fixed=true;}else fill(s,bs,['name','url','key','model']);if(bs.noProxy&&s.noProxy===undefined)s.noProxy=true;});}catch(e){}
   for(const k of OLD){try{const o=JSON.parse(localStorage.getItem(k));
     ((o&&o.slots)||[]).forEach(os=>{const s=S.slots.find(x=>x.id===os.id);if(s)fill(s,os,['url','key','model']);});}catch(e){}}
   if(fixed)save();
@@ -2655,7 +2660,7 @@ $('delSlot').onclick=()=>{
   if(S.slots.length<2){toast('Нужен хотя бы один слот');return;}
   const id=dSlot().id;
   if(!confirm('Удалить слот «'+dSlot().name+'»?'))return;
-  S.slots=S.slots.filter(s=>s.id!==id);
+  S.slots=S.slots.filter(s=>s.id!==id);bury('slots',id);
   S.tabs.forEach(t=>{if(t.slotId===id)t.slotId=S.slots[0].id;});
   SEL=cur().slotId;save();fillSlot();renderHeader();renderTabs();
 };
@@ -2869,20 +2874,20 @@ function toastUndo(msg,fn){
 function delTabById(id){
   const i=S.tabs.findIndex(t=>t.id===id);if(i<0)return;const t=S.tabs[i];
   if(busy&&liveTab===t){toast('Сначала остановите ответ в этом чате');return;}
-  S.tabs.splice(i,1);let fresh=null;
+  S.tabs.splice(i,1);bury('tabs',id);let fresh=null;
   if(!S.tabs.length){fresh=newTab(t.slotId);S.tabs.push(fresh);}
   if(S.active===id)S.active=S.tabs[Math.max(0,i-1)].id;
   V.cur=null;save();renderAll();
   toastUndo('Чат «'+String(t.title).slice(0,28)+'» удалён.',()=>{
     if(fresh){const k=S.tabs.indexOf(fresh);if(k>=0)S.tabs.splice(k,1);}
-    S.tabs.splice(Math.min(i,S.tabs.length),0,t);S.active=t.id;V.cur=null;save();renderAll();
+    unbury('tabs',t.id);S.tabs.splice(Math.min(i,S.tabs.length),0,t);S.active=t.id;V.cur=null;save();renderAll();
   });
 }
 $('delTab').onclick=()=>{closeCfg();delTabById(S.active);};
 const _oldDel=()=>{
   if(busy){toast('Дождитесь окончания ответа');return;}
   if(!confirm('Удалить вкладку вместе с перепиской и файлами?'))return;
-  const i=S.tabs.findIndex(t=>t.id===S.active),old=S.tabs.splice(i,1)[0];
+  const i=S.tabs.findIndex(t=>t.id===S.active),old=S.tabs.splice(i,1)[0];bury('tabs',old.id);
   if(!S.tabs.length)S.tabs.push(newTab(old.slotId));
   S.active=S.tabs[Math.max(0,i-1)].id;V.cur=null;save();closeCfg();
 };
@@ -2975,11 +2980,27 @@ renderAll();
   try{
     const str=await idbGet('state');
     if(str){let o=null;try{o=JSON.parse(str);}catch(e){}
-      if(o&&Array.isArray(o.tabs)&&o.tabs.length&&(o.ts||0)>bootTs&&!busy){S=o;norm();recover();fixInterrupted();renderAll();adopted=true;}}
+      if(o&&Array.isArray(o.tabs)&&o.tabs.length&&(o.ts||0)>bootTs&&!busy){mergeGone(o);S=o;norm();recover();fixInterrupted();renderAll();adopted=true;}}
   }catch(e){}
   booting=false;
   if(adopted)save();else if(idbHold!==null){const s=idbHold;idbHold=null;idbSave(s);}
 })();
+// Синхронизация между вкладками браузера: старая вкладка не должна возвращать удалённые чаты и модели
+function mergeGone(o){const g=goneOf(S),og=goneOf(o);og.slots=[...new Set(og.slots.concat(g.slots))].slice(-300);og.tabs=[...new Set(og.tabs.concat(g.tabs))].slice(-300);}
+let syncT=null;
+function syncFromOther(){
+  clearTimeout(syncT);syncT=setTimeout(async()=>{
+    if(busy||booting)return;
+    let ls=null;try{ls=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+    let idb=null;try{const str=await idbGet('state');if(str)idb=JSON.parse(str);}catch(e){}
+    const o=idb&&ls?((idb.ts||0)>=(ls.ts||0)?idb:ls):(idb||ls);
+    if(!o||!Array.isArray(o.tabs)||!o.tabs.length||(o.ts||0)<=(S.ts||0)||busy)return;
+    mergeGone(o);S=o;norm();recover();if(typeof fixInterrupted==='function')fixInterrupted();V.cur=null;renderAll();
+  },400);
+}
+window.addEventListener('storage',e=>{if(e.key===KEY)syncFromOther();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFromOther();});
+window.addEventListener('pageshow',syncFromOther);
 // iOS Safari: запрет зума двойным тапом и щипком
 (()=>{let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<350&&!e.target.closest('input,textarea,select'))e.preventDefault();lt=n;},{passive:false});
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
