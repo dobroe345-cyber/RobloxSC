@@ -34,6 +34,8 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
 .mode{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;border:1px solid var(--border);border-radius:12px;background:transparent;cursor:pointer;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.2}
 .mode .i{width:20px;height:20px}
+.mode{justify-content:center;min-height:66px}
+.seg button{white-space:nowrap}
 .mode:hover{background:var(--hover)}
 .mode.on{border-color:var(--accent);color:var(--text);background:#c964421a}
 .lab{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin:12px 2px 6px}
@@ -244,8 +246,8 @@ a.b{color:var(--text)}a.b.pri{color:#fff}
       <button class="mode" data-m="blender"><svg class="i"><use href="#i-blender"/></svg>Скрипт Blender</button>
     </div>
 
-    <div class="lab">Движок</div>
-    <div class="seg" id="engine"><button data-v="browser" class="on">ИИ + браузер</button><button data-v="blender">ИИ + Blender</button><button data-v="ai">Meshy</button></div>
+    <div class="lab">Движок (модель пишет твой ИИ)</div>
+    <div class="seg" id="engine"><button data-v="browser" class="on">Браузер</button><button data-v="blender">Blender</button><button data-v="ai">Meshy</button></div>
     <div class="note" id="capNote" style="text-align:left;margin:6px 2px 0"></div>
 
     <div id="imgBox" class="hidden">
