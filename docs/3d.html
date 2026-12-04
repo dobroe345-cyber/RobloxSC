@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>3D Agent</title>
+<style>
+:root{--bg:#141413;--panel:#1c1c1a;--panel2:#232321;--text:#ececea;--muted:#9c9b95;--border:#33322f;--accent:#c96442;--accent2:#e08a5f;
+  --hover:rgba(255,255,255,.05);--hover2:rgba(255,255,255,.09);--ok:#3fa66b;--bad:#d0453a;--vp:#0e0e0d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);touch-action:manipulation;-webkit-text-size-adjust:100%;
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,select,input,textarea{font-family:inherit;color:inherit}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hidden{display:none!important}
+#app{display:grid;grid-template-columns:320px 1fr 360px;grid-template-rows:auto 1fr;height:100dvh}
+/* top bar */
+#top{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid var(--border);background:var(--panel)}
+.back{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:transparent;border-radius:10px;padding:6px 10px;cursor:pointer;text-decoration:none;color:var(--text);font-size:13px}
+.back:hover{background:var(--hover)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:650;font-size:16px;margin-right:6px}
+.brand .cube{color:var(--accent)}
+.brand small{font-weight:500;font-size:11px;color:var(--accent2);border:1px solid #c9644266;border-radius:6px;padding:1px 6px}
+#top .sp{flex:1}
+.sel{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:13px;max-width:200px}
+.ib{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;cursor:pointer;flex:none}
+.ib:hover,.ib.on{background:var(--hover2)}
+.ib.on{color:var(--accent2)}
+/* left: create */
+#left{border-right:1px solid var(--border);background:var(--panel);overflow-y:auto;padding:12px 12px calc(env(safe-area-inset-bottom) + 16px)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+.mode{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;border:1px solid var(--border);border-radius:12px;background:transparent;cursor:pointer;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.2}
+.mode .i{width:20px;height:20px}
+.mode:hover{background:var(--hover)}
+.mode.on{border-color:var(--accent);color:var(--text);background:#c964421a}
+.lab{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin:12px 2px 6px}
+.lab b{font-weight:600;color:var(--text)}
+textarea.f,input.f{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:14px;resize:vertical;outline:none}
+textarea.f:focus,input.f:focus{border-color:#c9644299}
+#prompt{min-height:96px}
+.lnk{border:0;background:transparent;color:var(--accent2);cursor:pointer;font-size:12px;padding:0;display:inline-flex;gap:4px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--border);background:transparent;border-radius:99px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.chip:hover{background:var(--hover)}
+.chip.on{border-color:var(--accent);background:#c9644222}
+.drop{border:1.5px dashed var(--border);border-radius:14px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;font-size:13px;position:relative}
+.drop:hover{border-color:#c9644299}
+.drop img{max-width:100%;max-height:160px;border-radius:10px;display:block;margin:0 auto}
+.drop .x{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:7px;padding:6px 4px;font-size:12.5px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--hover2);color:var(--text)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.tog{display:flex;align-items:center;justify-content:space-between;padding:8px 2px;font-size:13px}
+.sw{position:relative;width:38px;height:22px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:var(--border);border-radius:99px;transition:.2s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:var(--accent)}
+.sw input:checked+span:before{transform:translateX(16px)}
+details.adv{margin-top:10px;border-top:1px solid var(--border);padding-top:6px}
+details.adv summary{cursor:pointer;font-size:12.5px;color:var(--muted);padding:6px 2px;list-style:none}
+details.adv summary::-webkit-details-marker{display:none}
+#genBtn{margin-top:16px;width:100%;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:650;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;gap:8px}
+#genBtn:disabled{opacity:.55;cursor:default}
+.note{font-size:11.5px;color:var(--muted);margin-top:8px;text-align:center}
+/* center: viewport */
+#center{position:relative;min-width:0;min-height:0;background:var(--vp);display:flex;flex-direction:column}
+#vp{flex:1;position:relative;min-height:0}
+#vp canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+.vtool{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:2px;background:#1c1c1ae6;border:1px solid var(--border);border-radius:12px;padding:3px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:calc(100% - 20px);overflow-x:auto}
+.vtool button{border:0;background:transparent;border-radius:9px;padding:6px 9px;font-size:12px;cursor:pointer;white-space:nowrap;color:var(--muted);display:flex;align-items:center;gap:5px}
+.vtool button.on{background:var(--hover2);color:var(--text)}
+.vtool .dv{width:1px;background:var(--border);margin:4px 2px;flex:none}
+.vside{position:absolute;right:10px;top:58px;display:flex;flex-direction:column;gap:4px;background:#1c1c1ae6;border:1px solid var(--border);border-radius:12px;padding:3px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.stats{position:absolute;left:10px;bottom:10px;font:11.5px ui-monospace,Menlo,monospace;color:var(--muted);background:#1c1c1acc;border:1px solid var(--border);border-radius:10px;padding:6px 9px;line-height:1.55;pointer-events:none}
+.stats:empty{display:none}
+.stats b{color:var(--text);font-weight:500}
+#job{z-index:3;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));background:#1c1c1af2;border:1px solid var(--border);border-radius:14px;padding:12px 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#job .jt{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:8px}
+#job .bar{height:6px;border-radius:99px;background:var(--border);overflow:hidden}
+#job .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+#job .stg{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+#job .stg span{font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:2px 8px}
+#job .stg span.done{color:var(--ok);border-color:#3fa66b66}
+#job .stg span.now{color:var(--text);border-color:var(--accent)}
+#job .msg{font-size:12.5px;color:var(--muted);margin-top:8px;white-space:pre-wrap}
+#job .acts{display:flex;gap:6px;margin-top:10px;justify-content:flex-end}
+.b{border:1px solid var(--border);background:var(--panel2);border-radius:10px;padding:7px 12px;font-size:13px;cursor:pointer}
+.b:hover{background:var(--hover2)}
+.b.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+#vp .vpfail{position:absolute;inset:0;z-index:0;display:grid;place-content:center;text-align:center;padding:24px;color:var(--muted);font-size:13.5px;line-height:1.6}
+#vp .vpfail b{color:var(--text);font-size:15px}
+#drophint{position:absolute;inset:0;display:grid;place-items:center;background:#c964421f;border:2px dashed var(--accent);color:var(--text);font-size:15px;pointer-events:none}
+/* history strip */
+#hist{flex:none;border-top:1px solid var(--border);background:var(--panel);padding:8px 10px;display:flex;gap:8px;overflow-x:auto;min-height:84px;align-items:center}
+#hist .empty{color:var(--muted);font-size:12.5px;padding:0 6px}
+.th{flex:none;width:68px;height:68px;border-radius:10px;border:1px solid var(--border);background:var(--panel2) center/cover no-repeat;cursor:pointer;position:relative;overflow:hidden}
+.th.on{border-color:var(--accent);box-shadow:0 0 0 2px #c9644255}
+.th span{position:absolute;left:0;right:0;bottom:0;font-size:9.5px;padding:2px 4px;background:#000b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* right: agent chat */
+#right{border-left:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.rh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);font-weight:600}
+.rh .sp{flex:1}
+#chat{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+.m{margin-bottom:14px;font-size:14px;overflow-wrap:anywhere}
+.m.u{display:flex;justify-content:flex-end}
+.m.u .bb{background:var(--panel2);border:1px solid var(--border);padding:8px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap}
+.m.a .bb{white-space:normal}
+.m.a p{margin:0 0 .6em}
+.m.a code{font:12.5px ui-monospace,Menlo,monospace;background:var(--panel2);padding:1px 4px;border-radius:4px}
+.m.a pre{background:var(--vp);border:1px solid var(--border);border-radius:10px;padding:9px;overflow-x:auto;font:12px ui-monospace,Menlo,monospace;white-space:pre}
+.spec{border:1px solid #c9644266;background:#c964420f;border-radius:12px;padding:10px 12px;margin:6px 0 8px}
+.spec .st{font-size:12px;color:var(--accent2);font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.spec .kv{font-size:12.5px;color:var(--muted)}
+.spec .kv b{color:var(--text);font-weight:500}
+.spec .acts{display:flex;gap:6px;margin-top:8px}
+.m.err .bb{color:#f29a8f;font-size:13px;white-space:pre-wrap}
+.typing{color:var(--muted);font-size:13px}
+.welcome{color:var(--muted);font-size:13px;line-height:1.55}
+.welcome h4{color:var(--text);margin:4px 0 6px;font-size:15px}
+.sugg{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.sugg button{text-align:left;border:1px solid var(--border);background:transparent;border-radius:10px;padding:8px 10px;cursor:pointer;font-size:13px}
+.sugg button:hover{background:var(--hover)}
+.cbox{border-top:1px solid var(--border);padding:10px 10px calc(env(safe-area-inset-bottom) + 10px)}
+.cin{display:flex;gap:6px;align-items:flex-end;background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:5px 5px 5px 12px}
+.cin textarea{flex:1;border:0;background:transparent;resize:none;outline:none;font-size:15px;max-height:140px;padding:6px 0}
+#cSend{width:34px;height:34px;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer;display:grid;place-items:center}
+/* modal */
+#modal{position:fixed;inset:0;z-index:40;background:#0009;display:grid;place-items:center;padding:16px}
+.card{width:min(480px,100%);max-height:90dvh;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:18px}
+.card h3{margin:0 0 4px;font-size:17px}
+.card p{color:var(--muted);font-size:13px;margin:4px 0 10px}
+.card pre{background:var(--vp);border:1px solid var(--border);border-radius:10px;padding:10px;font:11.5px ui-monospace,Menlo,monospace;overflow-x:auto;white-space:pre}
+.card .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#000d;color:#fff;padding:8px 14px;border-radius:99px;font-size:13px;z-index:60;pointer-events:none;transition:opacity .25s;max-width:90%;text-align:center}
+/* mobile tabs */
+#mtabs{display:none}
+@media (max-width:1100px){#app{grid-template-columns:300px 1fr}#right{display:none}#app.chat #right{display:flex;position:fixed;right:0;top:0;bottom:0;width:min(380px,100%);z-index:30;padding-top:env(safe-area-inset-top);box-shadow:-20px 0 50px #0008}}
+@media (max-width:760px){
+  #app{grid-template-columns:1fr;grid-template-rows:auto 46vh auto 1fr}
+  #top .brand small,#slotSel{display:none}
+  #center{grid-row:2}
+  #mtabs{display:flex;grid-row:3;border-bottom:1px solid var(--border);background:var(--panel)}
+  #mtabs button{flex:1;border:0;background:transparent;padding:10px;font-size:13.5px;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+  #mtabs button.on{color:var(--text);border-color:var(--accent)}
+  #left,#right,#histWrap{grid-row:4;border:0}
+  #right{display:none;position:static;box-shadow:none;width:auto;padding-top:0}
+  #app.chat #right{display:flex;position:static;width:auto;box-shadow:none;padding-top:0}
+  #app.chat #left,#app.hist #left{display:none}
+  #hist{display:none}
+  #app.hist #histWrap{display:block}
+  .vside{top:52px;right:8px;gap:0}
+  .vside .ib{width:32px;height:32px}
+  .vtool{left:8px;right:56px;transform:none;max-width:none}
+  .stats{display:none}
+  #job{bottom:8px;left:8px;transform:none;width:auto;right:52px;padding:10px 12px}
+  #job .stg{display:none}
+  #job .msg{font-size:12px;max-height:5.4em;overflow-y:auto}
+}
+#histWrap{display:none;overflow-y:auto;padding:12px;background:var(--panel)}
+#histGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+#histGrid .th{width:auto;height:auto;aspect-ratio:1}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="M4.5 17l4.8-4.3 3.4 3 2.4-2 4.4 3.6"/></symbol>
+<symbol id="i-brush" viewBox="0 0 24 24"><path d="M14.5 4.5l5 5-7.8 7.8-5-5z"/><path d="M6.7 12.3c-2 .4-3 2-3.2 4.2-.1 1.6-.8 2.5-1.5 3 3 .4 6.3-.3 7.7-2.2"/></symbol>
+<symbol id="i-mesh" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h16M12 4v16M4 4l16 16"/></symbol>
+<symbol id="i-run" viewBox="0 0 24 24"><circle cx="13.5" cy="4.5" r="1.8"/><path d="M9 21l2.5-6 3 2.5V21M7 11l3-3.5h4l2 3.5 3 1M11.5 15l.5-6"/></symbol>
+<symbol id="i-blender" viewBox="0 0 24 24"><circle cx="14" cy="13" r="5.5"/><circle cx="14" cy="13" r="2"/><path d="M3 9.5h8M6 5.5l5.5 4"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z"/><path d="M19 17l.7 2 2 .7-2 .7L19 22.5l-.7-2-2-.7 2-.7z"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></symbol>
+<symbol id="i-msg" viewBox="0 0 24 24"><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8.5A1.5 1.5 0 0 1 19 17h-7.5L7 20.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 9a2 2 0 0 1 2-2h1.6l1.4-2h6l1.4 2H18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+<symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4.5v4.6h-4.6"/></symbol>
+<symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.5"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 15l9 5 9-5M3 15l9-5 9 5M7.5 12.5l9 5M16.5 12.5l-9 5"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7"/></symbol>
+</svg>
+
+<div id="app">
+  <div id="top">
+    <a class="back" href="./" title="Назад в обычный чат"><svg class="i"><use href="#i-back"/></svg>Чат</a>
+    <div class="brand"><svg class="i cube" width="22" height="22"><use href="#i-cube"/></svg>3D Agent <small>beta</small></div>
+    <div class="sp"></div>
+    <select class="sel" id="slotSel" title="Модель ИИ для агента (слоты из обычного чата)"></select>
+    <button class="ib" id="chatBtn" title="Агент"><svg class="i"><use href="#i-msg"/></svg></button>
+    <button class="ib" id="cfgBtn" title="Сервер генерации (Blender)"><svg class="i"><use href="#i-gear"/></svg></button>
+  </div>
+
+  <!-- ЛЕВАЯ ПАНЕЛЬ: создание -->
+  <section id="left">
+    <div class="modes" id="modes">
+      <button class="mode on" data-m="text"><svg class="i"><use href="#i-text"/></svg>Текст → 3D</button>
+      <button class="mode" data-m="image"><svg class="i"><use href="#i-image"/></svg>Фото → 3D</button>
+      <button class="mode" data-m="texture"><svg class="i"><use href="#i-brush"/></svg>Текстуры</button>
+      <button class="mode" data-m="remesh"><svg class="i"><use href="#i-mesh"/></svg>Ремеш / LOD</button>
+      <button class="mode" data-m="rig"><svg class="i"><use href="#i-run"/></svg>Риг и анимация</button>
+      <button class="mode" data-m="blender"><svg class="i"><use href="#i-blender"/></svg>Скрипт Blender</button>
+    </div>
+
+    <div id="imgBox" class="hidden">
+      <div class="lab">Референс</div>
+      <div class="drop" id="imgDrop"><input type="file" id="imgFile" accept="image/*" class="hidden"><div id="imgInner"><svg class="i"><use href="#i-upload"/></svg><br>Нажмите или перетащите картинку<br><small>PNG / JPG · лучше на однотонном фоне</small></div></div>
+    </div>
+
+    <div id="srcBox" class="hidden">
+      <div class="lab">Исходная модель</div>
+      <div class="note" style="text-align:left;margin:0" id="srcNote">Берётся модель, открытая во вьюпорте. Загрузите свою GLB кнопкой ⇪ справа или перетащите файл.</div>
+    </div>
+
+    <div class="lab"><span id="pLab">Опишите объект</span><button class="lnk" id="enhBtn" title="ИИ допишет промпт"><svg class="i" style="width:14px;height:14px"><use href="#i-spark"/></svg>Улучшить</button></div>
+    <textarea class="f" id="prompt" placeholder="Например: деревянный сундук с железными уголками, слегка потёртый, стиль Rust"></textarea>
+
+    <div id="styleBox">
+      <div class="lab">Стиль</div>
+      <div class="chips" id="styles">
+        <button class="chip on" data-v="realistic">Реализм</button>
+        <button class="chip" data-v="stylized">Стилизация</button>
+        <button class="chip" data-v="cartoon">Мультяшный</button>
+        <button class="chip" data-v="lowpoly">Low-poly</button>
+        <button class="chip" data-v="voxel">Воксели</button>
+        <button class="chip" data-v="sculpt">Скульпт</button>
+        <button class="chip" data-v="roblox">Roblox</button>
+      </div>
+    </div>
+
+    <div id="rigBox" class="hidden">
+      <div class="lab">Анимация</div>
+      <div class="chips" id="anims">
+        <button class="chip on" data-v="idle">Стойка</button>
+        <button class="chip" data-v="walk">Ходьба</button>
+        <button class="chip" data-v="run">Бег</button>
+        <button class="chip" data-v="jump">Прыжок</button>
+        <button class="chip" data-v="attack">Удар</button>
+        <button class="chip" data-v="dance">Танец</button>
+      </div>
+    </div>
+
+    <div id="geoBox">
+      <div class="lab">Топология</div>
+      <div class="seg" id="topo"><button class="on" data-v="quad">Квады</button><button data-v="tri">Треугольники</button></div>
+      <div class="lab">Полигоны <b id="polyV">30 000</b></div>
+      <input type="range" id="poly" min="1000" max="300000" step="1000" value="30000">
+      <div class="chips" style="margin-top:6px" id="polyPresets">
+        <button class="chip" data-v="3000">Мобилка 3k</button><button class="chip" data-v="10000">Игра 10k</button><button class="chip" data-v="30000">30k</button><button class="chip" data-v="100000">Детально 100k</button>
+      </div>
+    </div>
+
+    <div class="tog">PBR-текстуры (цвет, металл, шероховатость, нормали)<label class="sw"><input type="checkbox" id="pbr" checked><span></span></label></div>
+    <div class="tog">Симметрия<label class="sw"><input type="checkbox" id="sym" checked><span></span></label></div>
+
+    <details class="adv">
+      <summary>▸ Дополнительно</summary>
+      <div class="lab">Чего избегать</div>
+      <input class="f" id="neg" placeholder="размытые текстуры, лишние детали…">
+      <div class="row2">
+        <div><div class="lab">Формат</div><select class="sel" id="fmt" style="width:100%;max-width:none"><option>glb</option><option>fbx</option><option>obj</option><option>usdz</option><option>blend</option></select></div>
+        <div><div class="lab">Текстуры</div><select class="sel" id="texRes" style="width:100%;max-width:none"><option value="1024">1K</option><option value="2048" selected>2K</option><option value="4096">4K</option></select></div>
+      </div>
+      <div class="lab">Высота модели, м</div>
+      <input class="f" id="height" type="number" step="0.1" min="0.05" value="1.0">
+      <div class="lab">Seed (пусто — случайный)</div>
+      <input class="f" id="seed" type="number" placeholder="случайный">
+    </details>
+
+    <button id="genBtn"><svg class="i"><use href="#i-spark"/></svg><span id="genTxt">Сгенерировать</span></button>
+    <div class="note" id="srvNote"></div>
+  </section>
+
+  <!-- ЦЕНТР: вьюпорт -->
+  <section id="center">
+    <div id="vp">
+      <div class="vtool" id="shade">
+        <button class="on" data-v="lit">Материал</button>
+        <button data-v="clay">Глина</button>
+        <button data-v="wire">Сетка</button>
+        <button data-v="normal">Нормали</button>
+        <button data-v="uv">UV</button>
+        <span class="dv"></span>
+        <button data-l="studio" class="on lt">Студия</button>
+        <button data-l="sunset" class="lt">Закат</button>
+        <button data-l="night" class="lt">Ночь</button>
+      </div>
+      <div class="vside">
+        <button class="ib" id="vLoad" title="Открыть GLB / GLTF"><svg class="i"><use href="#i-upload"/></svg></button>
+        <button class="ib" id="vSave" title="Скачать GLB"><svg class="i"><use href="#i-download"/></svg></button>
+        <button class="ib" id="vShot" title="Скриншот в историю"><svg class="i"><use href="#i-camera"/></svg></button>
+        <button class="ib" id="vRot" title="Автоповорот"><svg class="i"><use href="#i-rotate"/></svg></button>
+        <button class="ib on" id="vGrid" title="Сетка пола"><svg class="i"><use href="#i-grid"/></svg></button>
+        <button class="ib" id="vFit" title="Центрировать"><svg class="i"><use href="#i-focus"/></svg></button>
+      </div>
+      <input type="file" id="glbFile" accept=".glb,.gltf" class="hidden">
+      <div class="stats" id="stats"></div>
+      <div id="job" class="hidden"></div>
+      <div id="drophint" class="hidden">Отпустите, чтобы открыть модель</div>
+    </div>
+    <div id="hist"></div>
+  </section>
+
+  <nav id="mtabs"><button class="on" data-t="create">Создать</button><button data-t="chat">Агент</button><button data-t="hist">История</button></nav>
+  <section id="histWrap"><div id="histGrid"></div></section>
+
+  <!-- ПРАВАЯ ПАНЕЛЬ: агент -->
+  <section id="right">
+    <div class="rh"><svg class="i"><use href="#i-msg"/></svg>Агент<div class="sp"></div><button class="ib" id="clrChat" title="Очистить чат"><svg class="i"><use href="#i-trash"/></svg></button></div>
+    <div id="chat"></div>
+    <div class="cbox"><div class="cin"><textarea id="cInp" rows="1" placeholder="Опишите, что нужно смоделировать…"></textarea><button id="cSend" aria-label="Отправить"><svg class="i"><use href="#i-send"/></svg></button></div></div>
+  </section>
+</div>
+
+<div id="modal" class="hidden"></div>
+<div id="toast" style="opacity:0"></div>
+
+<script type="module">
+let THREE,OrbitControls,GLTFLoader,GLTFExporter,RoomEnvironment;
+async function loadThree(){
+  const [a,b,c,d,e]=await Promise.all([import('three'),import('three/addons/controls/OrbitControls.js'),import('three/addons/loaders/GLTFLoader.js'),
+    import('three/addons/exporters/GLTFExporter.js'),import('three/addons/environments/RoomEnvironment.js')]);
+  THREE=a;OrbitControls=b.OrbitControls;GLTFLoader=c.GLTFLoader;GLTFExporter=d.GLTFExporter;RoomEnvironment=e.RoomEnvironment;
+}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tt;const toast=t=>{const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,2600);};
+
+// ---------- Состояние ----------
+const KEY3D='ai3d_v1',SLOTKEY='aichat_slots_v1',CONNKEY='aichat_conn_v1';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}};
+const S=Object.assign({mode:'text',style:'realistic',anim:'idle',topo:'quad',poly:30000,chat:[],hist:[],backend:'',btoken:'',slotId:''},load(KEY3D,{}));
+const save=()=>{try{localStorage.setItem(KEY3D,JSON.stringify(S));}catch(e){
+  // не влезло — режем историю превью
+  S.hist=S.hist.slice(0,8);try{localStorage.setItem(KEY3D,JSON.stringify(S));}catch(_){}}};
+const slots=()=>{const b=load(SLOTKEY,{});return Array.isArray(b.slots)?b.slots:[];};
+const proxy=()=>{const c=load(CONNKEY,{});const b=load(SLOTKEY,{});return String(c.proxy||(b.prefs&&b.prefs.proxy)||'').trim();};
+
+// ---------- Режимы и форма ----------
+const MODES={
+  text:{p:'Опишите объект',ph:'Например: деревянный сундук с железными уголками, слегка потёртый, стиль Rust',img:0,src:0,style:1,geo:1,rig:0,btn:'Сгенерировать'},
+  image:{p:'Подсказка к фото (необязательно)',ph:'Что важно сохранить: пропорции, цвет, материалы…',img:1,src:0,style:1,geo:1,rig:0,btn:'Сделать 3D из фото'},
+  texture:{p:'Какие текстуры нужны',ph:'Например: ржавый металл с облупившейся синей краской',img:0,src:1,style:1,geo:0,rig:0,btn:'Перекрасить модель'},
+  remesh:{p:'Пожелания к сетке',ph:'Например: чистые квады, 5k полигонов для мобилки, LOD0–LOD2',img:0,src:1,style:0,geo:1,rig:0,btn:'Ремеш'},
+  rig:{p:'Персонаж и движения',ph:'Например: гуманоид, нужны ходьба и бег по кругу',img:0,src:1,style:0,geo:0,rig:1,btn:'Сделать риг'},
+  blender:{p:'Задача для Blender',ph:'Например: расставь 20 соломенных стен по кругу и отрендерь превью',img:0,src:0,style:0,geo:0,rig:0,btn:'Выполнить в Blender'}
+};
+let refImg=null;
+function applyMode(){
+  const m=MODES[S.mode];
+  document.querySelectorAll('#modes .mode').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
+  $('pLab').textContent=m.p;$('prompt').placeholder=m.ph;
+  $('imgBox').classList.toggle('hidden',!m.img);$('srcBox').classList.toggle('hidden',!m.src);
+  $('styleBox').classList.toggle('hidden',!m.style);$('geoBox').classList.toggle('hidden',!m.geo);$('rigBox').classList.toggle('hidden',!m.rig);
+  $('genTxt').textContent=m.btn;
+}
+function pickIn(id,key){document.querySelectorAll('#'+id+' [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===String(S[key])));}
+function syncForm(){
+  applyMode();pickIn('styles','style');pickIn('anims','anim');pickIn('topo','topo');
+  $('poly').value=S.poly;$('polyV').textContent=(+S.poly).toLocaleString('ru-RU');
+  if(S.prompt!=null)$('prompt').value=S.prompt;
+  $('srvNote').innerHTML=S.backend?'Сервер: '+esc(S.backend.replace(/^https?:\/\//,'')):'Сервер генерации не подключён · <button class="lnk" id="srvLink">настроить</button>';
+  const l=$('srvLink');if(l)l.onclick=openCfg;
+}
+$('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;save();applyMode();};
+$('styles').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.style=b.dataset.v;save();pickIn('styles','style');};
+$('anims').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.anim=b.dataset.v;save();pickIn('anims','anim');};
+$('topo').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.topo=b.dataset.v;save();pickIn('topo','topo');};
+$('poly').oninput=()=>{S.poly=+$('poly').value;$('polyV').textContent=S.poly.toLocaleString('ru-RU');save();};
+$('polyPresets').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.poly=+b.dataset.v;$('poly').value=S.poly;$('polyV').textContent=S.poly.toLocaleString('ru-RU');save();};
+$('prompt').oninput=()=>{S.prompt=$('prompt').value;save();};
+$('imgDrop').onclick=e=>{if(e.target.classList.contains('x')){refImg=null;$('imgInner').innerHTML='<svg class="i"><use href="#i-upload"/></svg><br>Нажмите или перетащите картинку';e.stopPropagation();return;}$('imgFile').click();};
+$('imgFile').onchange=()=>{const f=$('imgFile').files[0];if(f)readImg(f);$('imgFile').value='';};
+function readImg(f){const r=new FileReader();r.onload=()=>{refImg=r.result;$('imgInner').innerHTML='<img src="'+refImg+'"><button class="x" title="Убрать">✕</button>';};r.readAsDataURL(f);}
+
+function formSpec(){
+  return {mode:S.mode,prompt:$('prompt').value.trim(),negative_prompt:$('neg').value.trim(),style:S.style,topology:S.topo,target_polycount:S.poly,
+    pbr:$('pbr').checked,symmetry:$('sym').checked,format:$('fmt').value,texture_size:+$('texRes').value,height_m:+$('height').value||1,
+    seed:$('seed').value?+$('seed').value:null,animation:S.mode==='rig'?S.anim:null};
+}
+function applySpec(sp){
+  if(!sp||typeof sp!=='object')return;
+  if(sp.mode&&MODES[sp.mode])S.mode=sp.mode;
+  if(sp.prompt!=null){S.prompt=String(sp.prompt);$('prompt').value=S.prompt;}
+  if(sp.negative_prompt!=null)$('neg').value=sp.negative_prompt;
+  if(sp.style)S.style=sp.style;
+  if(sp.topology)S.topo=sp.topology==='tri'?'tri':'quad';
+  if(sp.target_polycount)S.poly=Math.max(1000,Math.min(300000,Math.round(+sp.target_polycount/1000)*1000||30000));
+  if(sp.pbr!=null)$('pbr').checked=!!sp.pbr;
+  if(sp.symmetry!=null)$('sym').checked=!!sp.symmetry;
+  if(sp.format)$('fmt').value=sp.format;
+  if(sp.height_m)$('height').value=sp.height_m;
+  if(sp.animation)S.anim=sp.animation;
+  save();syncForm();toast('Параметры перенесены в форму');
+}
+
+// ---------- 3D-вьюпорт ----------
+const vp=$('vp');
+let renderer,scene,cam,ctl,pmrem,envTex,hemi,sun,grid,ground,gltfLoader;
+function initVP(){
+renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+vp.prepend(renderer.domElement);
+scene=new THREE.Scene();scene.background=new THREE.Color(0x0e0e0d);
+cam=new THREE.PerspectiveCamera(40,1,0.01,500);cam.position.set(2.6,1.8,3.2);
+ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.target.set(0,0.6,0);
+pmrem=new THREE.PMREMGenerator(renderer);envTex=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+hemi=new THREE.HemisphereLight(0xffffff,0x333333,0.4);scene.add(hemi);
+sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(3,5,2.5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});scene.add(sun);
+grid=new THREE.GridHelper(10,20,0x55534d,0x2a2a27);scene.add(grid);
+ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.35}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+gltfLoader=new GLTFLoader();
+new ResizeObserver(resize).observe(vp);resize();
+renderer.setAnimationLoop(()=>{ctl.update();renderer.render(scene,cam);});
+}
+const need3d=()=>{if(renderer)return true;toast('3D-движок не загрузился — проверьте интернет и обновите страницу');return false;};
+let model=null,shadeMode='lit',light='studio';
+
+function demoModel(){
+  // демо-заготовка: кристалл на каменном постаменте
+  const g=new THREE.Group();g.name='Демо: кристалл';
+  const stone=new THREE.MeshStandardMaterial({color:0x6b6a64,roughness:.9,flatShading:true});
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.75,.9,.35,9),stone);base.position.y=.175;g.add(base);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(.6,.75,.15,9),stone);top.position.y=.42;g.add(top);
+  const cry=new THREE.MeshStandardMaterial({color:0xe08a5f,roughness:.15,metalness:.1,emissive:0x6a2410,emissiveIntensity:.6,flatShading:true});
+  const big=new THREE.Mesh(new THREE.OctahedronGeometry(.42,0),cry);big.scale.set(.7,1.6,.7);big.position.y=1.15;g.add(big);
+  [[.35,.75,.1,.25,-.3],[-.3,.7,.2,.2,.4],[.05,.68,-.35,.18,.15]].forEach(([x,y,z,s,r])=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(s,0),cry);m.scale.y=1.7;m.position.set(x,y,z);m.rotation.z=r;g.add(m);});
+  return g;
+}
+function setModel(obj,name){
+  if(model){scene.remove(model);model.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  model=obj;model.name=name||obj.name||'Модель';
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.orig=o.material;}});
+  scene.add(model);fit();applyShade();stats();
+}
+function fit(){
+  if(!model||!renderer)return;const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
+  // ставим на пол
+  model.position.y-=box.min.y;model.position.x-=c.x;model.position.z-=c.z;
+  const r=Math.max(size.x,size.y,size.z)||1,d=r*1.9/Math.tan(cam.fov*Math.PI/360)/2+r*.6;
+  ctl.target.set(0,size.y/2,0);cam.position.set(d*.62,size.y/2+d*.38,d*.78);cam.near=r/100;cam.far=r*100;cam.updateProjectionMatrix();
+  grid.scale.setScalar(Math.max(.2,r/2.5));
+}
+function stats(){
+  if(!model){$('stats').innerHTML='';return;}
+  let tri=0,ver=0;const mats=new Set();
+  model.traverse(o=>{if(o.isMesh&&o.geometry){const g=o.geometry,p=g.attributes.position;if(!p)return;ver+=p.count;tri+=(g.index?g.index.count:p.count)/3;[].concat(o.userData.orig||o.material).forEach(m=>mats.add(m));}});
+  const size=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+  $('stats').innerHTML=`<b>${esc(model.name)}</b><br>Треугольники: <b>${Math.round(tri).toLocaleString('ru-RU')}</b><br>Вершины: <b>${ver.toLocaleString('ru-RU')}</b><br>Материалы: <b>${mats.size}</b><br>Размер: <b>${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)}</b>`;
+}
+let uvTex=null;
+function checker(){if(uvTex)return uvTex;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#e08a5f':'#2b2b28';x.fillRect(i*32,j*32,32,32);}
+  x.fillStyle='#fff';x.font='bold 13px sans-serif';for(let i=0;i<8;i++)for(let j=0;j<8;j++)x.fillText(String.fromCharCode(65+i)+(j+1),i*32+6,j*32+20);
+  uvTex=new THREE.CanvasTexture(c);uvTex.wrapS=uvTex.wrapT=THREE.RepeatWrapping;uvTex.colorSpace=THREE.SRGBColorSpace;return uvTex;}
+const SH={clay:()=>new THREE.MeshStandardMaterial({color:0xb9b5aa,roughness:.75}),wire:()=>new THREE.MeshBasicMaterial({color:0xe08a5f,wireframe:true}),
+  normal:()=>new THREE.MeshNormalMaterial({flatShading:false}),uv:()=>new THREE.MeshStandardMaterial({map:checker(),roughness:.8})};
+const shCache={};
+function applyShade(){
+  if(!model||!renderer)return;
+  model.traverse(o=>{if(!o.isMesh)return;
+    if(shadeMode==='lit')o.material=o.userData.orig;
+    else o.material=shCache[shadeMode]||(shCache[shadeMode]=SH[shadeMode]());});
+}
+function applyLight(){
+  if(!renderer)return;
+  const L={studio:{env:1,bg:0x0e0e0d,sun:[0xffffff,1.6],hemi:[0xffffff,0x333333,.4]},
+    sunset:{env:.5,bg:0x2a1a14,sun:[0xffa366,2.2],hemi:[0xffc9a0,0x2a1a30,.5]},
+    night:{env:.25,bg:0x070a12,sun:[0x8fb3ff,1.1],hemi:[0x3a4a7a,0x050505,.35]}}[light];
+  scene.environment=envTex;scene.environmentIntensity=L.env;scene.background.set(L.bg);
+  sun.color.set(L.sun[0]);sun.intensity=L.sun[1];hemi.color.set(L.hemi[0]);hemi.groundColor.set(L.hemi[1]);hemi.intensity=L.hemi[2];
+}
+$('shade').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.v){shadeMode=b.dataset.v;document.querySelectorAll('#shade [data-v]').forEach(x=>x.classList.toggle('on',x===b));applyShade();}
+  if(b.dataset.l){light=b.dataset.l;document.querySelectorAll('#shade [data-l]').forEach(x=>x.classList.toggle('on',x===b));applyLight();}};
+$('vRot').onclick=()=>{if(!need3d())return;ctl.autoRotate=!ctl.autoRotate;$('vRot').classList.toggle('on',ctl.autoRotate);};
+$('vGrid').onclick=()=>{if(!need3d())return;grid.visible=!grid.visible;$('vGrid').classList.toggle('on',grid.visible);};
+$('vFit').onclick=fit;
+function resize(){if(!renderer)return;const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+
+// загрузка / сохранение
+function loadUrl(url,name){if(!need3d())return Promise.reject(new Error('3D-движок не загружен'));return new Promise((ok,no)=>gltfLoader.load(url,g=>{setModel(g.scene,name);ok();},undefined,e=>no(e)));}
+function loadFile(f){
+  if(!/\.(glb|gltf)$/i.test(f.name)){toast('Пока открываются только GLB / GLTF');return;}
+  const u=URL.createObjectURL(f);loadUrl(u,f.name.replace(/\.(glb|gltf)$/i,'')).then(()=>{toast('Открыто: '+f.name);addHist({name:f.name,kind:'файл'});}).catch(e=>toast('Не удалось открыть: '+e.message));
+}
+$('vLoad').onclick=()=>$('glbFile').click();
+$('glbFile').onchange=()=>{const f=$('glbFile').files[0];if(f)loadFile(f);$('glbFile').value='';};
+['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();$('drophint').classList.remove('hidden');}));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();if(t==='dragleave'&&e.relatedTarget)return;$('drophint').classList.add('hidden');}));
+document.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;
+  if(/^image\//.test(f.type)){S.mode='image';save();applyMode();readImg(f);}else loadFile(f);});
+$('vSave').onclick=()=>{if(!need3d()||!model)return;
+  const shown=shadeMode;shadeMode='lit';applyShade();
+  new GLTFExporter().parse(model,buf=>{shadeMode=shown;applyShade();
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'model/gltf-binary'}));a.download=(model.name||'model').replace(/[^\wа-яё\- ]/gi,'_')+'.glb';a.click();},
+    e=>{shadeMode=shown;applyShade();toast('Ошибка экспорта: '+e.message);},{binary:true});};
+
+// ---------- История ----------
+function thumb(){if(!renderer)return '';renderer.render(scene,cam);const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),s=renderer.domElement,m=Math.min(s.width,s.height);
+  x.drawImage(s,(s.width-m)/2,(s.height-m)/2,m,m,0,0,160,160);return c.toDataURL('image/jpeg',.7);}
+function addHist(o){S.hist.unshift(Object.assign({id:Date.now().toString(36),t:Date.now(),img:thumb()},o));S.hist=S.hist.slice(0,30);save();renderHist();}
+function renderHist(){
+  const items=S.hist.map(h=>`<div class="th" data-h="${h.id}" title="${esc(h.name)}" style="${h.img?'background-image:url('+h.img+')':''}"><span>${esc(h.name)}</span></div>`).join('');
+  $('hist').innerHTML=items||'<div class="empty">Здесь появятся сгенерированные модели и скриншоты</div>';
+  $('histGrid').innerHTML=items||'<div class="empty" style="color:var(--muted);font-size:13px">Пока пусто</div>';
+}
+const onHist=e=>{const t=e.target.closest('[data-h]');if(!t)return;const h=S.hist.find(x=>x.id===t.dataset.h);if(!h)return;
+  if(h.url)loadUrl(h.url,h.name).catch(()=>toast('Файл модели больше недоступен на сервере'));
+  else if(h.prompt!=null){applySpec(h.spec||{prompt:h.prompt});}
+  else toast(h.name);};
+$('hist').onclick=onHist;$('histGrid').onclick=onHist;
+$('vShot').onclick=()=>{addHist({name:'Скриншот '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),kind:'скриншот'});toast('Скриншот сохранён в историю');};
+
+// ---------- Генерация (сервер Blender) ----------
+const STAGES={text:['Промпт','Форма','Сетка','Текстуры','Рендер'],image:['Фото','Глубина','Сетка','Текстуры','Рендер'],texture:['Модель','UV','Текстуры','Рендер'],
+  remesh:['Модель','Ремеш','LOD','Экспорт'],rig:['Модель','Скелет','Скиннинг','Анимация'],blender:['Скрипт','Blender','Рендер']};
+let job=null;
+function showJob(st){
+  const el=$('job');el.classList.remove('hidden');
+  const stg=STAGES[st.mode]||STAGES.text,idx=st.status==='done'?stg.length:Math.min(stg.length-1,Math.floor((st.progress||0)/100*stg.length));
+  el.innerHTML=`<div class="jt"><b>${esc(st.title)}</b><span>${st.status==='error'?'ошибка':st.status==='done'?'готово':Math.round(st.progress||0)+'%'}</span></div>
+    <div class="bar"><i style="width:${st.status==='done'?100:st.progress||0}%"></i></div>
+    <div class="stg">${stg.map((s,i)=>`<span class="${i<idx?'done':i===idx&&st.status!=='error'?'now':''}">${s}</span>`).join('')}</div>
+    ${st.msg?`<div class="msg">${esc(st.msg)}</div>`:''}
+    <div class="acts">${st.acts||''}<button class="b" data-j="close">${st.status==='running'||st.status==='queued'?'Скрыть':'Закрыть'}</button></div>`;
+}
+$('job').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;const a=b.dataset.j;
+  if(a==='close')$('job').classList.add('hidden');if(a==='cfg')openCfg();if(a==='stop'&&job){job.stop=true;}};
+const authH=()=>S.btoken?{'Authorization':'Bearer '+S.btoken}:{};
+async function generate(){
+  const sp=formSpec();
+  if(S.mode==='image'&&!refImg){toast('Добавьте картинку');return;}
+  if(!sp.prompt&&S.mode!=='image'){toast('Опишите, что сделать');$('prompt').focus();return;}
+  const title=(MODES[S.mode].btn)+(sp.prompt?': '+sp.prompt.slice(0,40):'');
+  if(!S.backend){
+    addHist({name:sp.prompt.slice(0,30)||'Запрос',kind:'черновик',prompt:sp.prompt,spec:sp});
+    showJob({mode:S.mode,title,status:'error',progress:0,msg:'Сервер генерации ещё не подключён. Запрос сохранён в историю: когда поднимем сервер с Blender на Render, его можно будет запустить заново одним нажатием.',acts:'<button class="b pri" data-j="cfg">Подключить сервер</button>'});return;}
+  const body=Object.assign({},sp);if(S.mode==='image')body.image=refImg;
+  if(['texture','remesh','rig'].includes(S.mode)&&model){body.source_glb=await exportB64();}
+  $('genBtn').disabled=true;job={stop:false};
+  showJob({mode:S.mode,title,status:'queued',progress:2,msg:'Отправляю задачу на сервер…',acts:'<button class="b" data-j="stop">Отмена</button>'});
+  try{
+    const base=S.backend.replace(/\/+$/,'');
+    let r=await fetch(base+'/generate',{method:'POST',headers:Object.assign({'content-type':'application/json'},authH()),body:JSON.stringify(body)});
+    if(!r.ok)throw new Error('Сервер ответил '+r.status+': '+(await r.text()).slice(0,300));
+    const {id}=await r.json();if(!id)throw new Error('Сервер не вернул id задачи');
+    for(;;){
+      if(job.stop){fetch(base+'/jobs/'+id+'/cancel',{method:'POST',headers:authH()}).catch(()=>{});throw new Error('Отменено');}
+      await new Promise(z=>setTimeout(z,2000));
+      r=await fetch(base+'/jobs/'+id,{headers:authH()});if(!r.ok)throw new Error('Статус задачи: '+r.status);
+      const j=await r.json();
+      if(j.status==='error')throw new Error(j.error||'Ошибка на сервере');
+      showJob({mode:S.mode,title,status:j.status,progress:j.progress||0,msg:j.stage||j.message||'',acts:j.status==='done'?'':'<button class="b" data-j="stop">Отмена</button>'});
+      if(j.status==='done'){
+        const url=/^https?:/.test(j.result_url||'')?j.result_url:base+'/'+String(j.result_url||'').replace(/^\/+/,'');
+        await loadUrl(url,sp.prompt.slice(0,30)||'Модель');addHist({name:sp.prompt.slice(0,30)||'Модель',kind:S.mode,url,prompt:sp.prompt,spec:sp});
+        showJob({mode:S.mode,title,status:'done',progress:100,msg:'Модель загружена во вьюпорт.'});break;}
+    }
+  }catch(e){showJob({mode:S.mode,title,status:'error',progress:0,msg:e.message+(/fetch|Load failed|NetworkError/i.test(e.message)?'\nСервер не ответил: бесплатный Render просыпается до минуты, повторите. Проверьте адрес и CORS.':'')});}
+  finally{$('genBtn').disabled=false;job=null;}
+}
+function exportB64(){return new Promise(ok=>{if(!renderer||!model)return ok(null);const sm=shadeMode;shadeMode='lit';applyShade();new GLTFExporter().parse(model,buf=>{shadeMode=sm;applyShade();
+  let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));ok(btoa(s));},()=>{shadeMode=sm;applyShade();ok(null);},{binary:true});});}
+$('genBtn').onclick=generate;
+
+// ---------- Настройки сервера ----------
+function openCfg(){
+  const m=$('modal');m.classList.remove('hidden');
+  m.innerHTML=`<div class="card"><h3>Сервер генерации (Blender)</h3>
+  <p>Сюда подключим наш сервер на Render, который будет запускать ИИ-генерацию и Blender (ремеш, текстуры, риг, рендер превью). Пока его нет, кнопка «Сгенерировать» сохраняет запрос в историю.</p>
+  <div class="lab">Адрес сервера</div><input class="f" id="bUrl" placeholder="https://robloxsc.onrender.com/3d" value="${esc(S.backend)}">
+  <div class="lab">Токен (необязательно)</div><input class="f" id="bTok" type="password" placeholder="PROXY_TOKEN" value="${esc(S.btoken)}">
+  <div class="lab">Как сервер должен отвечать</div>
+  <pre>POST /generate        → {"id":"abc"}
+GET  /jobs/abc        → {"status":"running","progress":40,"stage":"Текстуры"}
+                      → {"status":"done","result_url":"/files/abc.glb"}
+POST /jobs/abc/cancel
+GET  /health          → {"ok":true,"blender":"4.2"}</pre>
+  <div id="bRes" class="note" style="text-align:left"></div>
+  <div class="acts"><button class="b" data-c="test">Проверить</button><button class="b" data-c="x">Отмена</button><button class="b pri" data-c="save">Сохранить</button></div></div>`;
+}
+$('modal').onclick=async e=>{
+  if(e.target.id==='modal'){$('modal').classList.add('hidden');return;}
+  const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
+  if(c==='x')$('modal').classList.add('hidden');
+  if(c==='save'){S.backend=$('bUrl').value.trim().replace(/\/+$/,'');S.btoken=$('bTok').value.trim();save();syncForm();$('modal').classList.add('hidden');toast(S.backend?'Сервер сохранён':'Сервер отключён');}
+  if(c==='test'){const u=$('bUrl').value.trim().replace(/\/+$/,''),r=$('bRes');if(!u){r.textContent='Введите адрес';return;}r.textContent='Проверяю… (Render может просыпаться до минуты)';
+    try{const t=$('bTok').value.trim();const x=await fetch(u+'/health',{headers:t?{'Authorization':'Bearer '+t}:{}});const j=await x.json().catch(()=>({}));
+      r.textContent=x.ok?'✓ Сервер отвечает'+(j.blender?' · Blender '+j.blender:''):'Сервер ответил '+x.status;}catch(err){r.textContent='Нет ответа: '+err.message;}}
+};
+$('cfgBtn').onclick=openCfg;
+
+// ---------- Агент (чат с ИИ через слоты обычного чата) ----------
+const SYS=`Ты — 3D Agent, ассистент по 3D-моделированию для игр (в т.ч. Roblox и игр в стиле Rust). Отвечай по-русски, коротко и по делу.
+Помогай превратить идею в чёткое задание для генерации 3D-модели: форма, материалы, стиль, полигональность, топология, текстуры, риг.
+Подсказывай по оптимизации под мобильные устройства, LOD, UV, PBR, экспорту в GLB/FBX, по работе в Blender (можешь писать Python-скрипты bpy в блоках \`\`\`python).
+Когда задание готово, добавь в конец ответа блок \`\`\`spec с JSON вида:
+{"mode":"text|image|texture|remesh|rig|blender","prompt":"подробный промпт на английском для генератора","negative_prompt":"...","style":"realistic|stylized|cartoon|lowpoly|voxel|sculpt|roblox","topology":"quad|tri","target_polycount":30000,"pbr":true,"symmetry":true,"format":"glb","height_m":1.0,"animation":"idle|walk|run|jump|attack|dance"}
+Пользователь сможет одним нажатием перенести его в форму генерации.`;
+function fillSlots(){
+  const ss=slots(),sel=$('slotSel');
+  if(!ss.length){sel.innerHTML='<option value="">Нет моделей — добавьте в чате</option>';return;}
+  if(!ss.some(s=>s.id===S.slotId))S.slotId=ss[0].id;
+  sel.innerHTML=ss.map(s=>`<option value="${esc(s.id)}" ${s.id===S.slotId?'selected':''}>${esc(s.name)}${s.model?' · '+esc(s.model):''}</option>`).join('');
+}
+$('slotSel').onchange=()=>{S.slotId=$('slotSel').value;save();};
+const trimUrl=u=>(u||'').trim().replace(/\/+$/,'');
+function parseUrl(raw){let u=trimUrl(raw),forced='';
+  if(/\/chat\/completions$/i.test(u)){forced='openai';u=u.replace(/\/chat\/completions$/i,'');}
+  else if(/\/messages$/i.test(u)){forced='anthropic';u=u.replace(/\/messages$/i,'');}
+  else u=u.replace(/\/models$/i,'');
+  try{const p=new URL(u);if(p.pathname==='/'||p.pathname==='')u=p.origin+'/v1';else u=p.origin+p.pathname.replace(/\/+$/,'');}catch(e){}
+  return {base:u,forced};}
+function formats(sl){const {forced}=parseUrl(sl.url);if(forced)return [forced];if(sl.format==='openai'||sl.format==='anthropic')return [sl.format];
+  if(sl.detected)return [sl.detected,sl.detected==='openai'?'anthropic':'openai'];return /anthropic\.com/i.test(sl.url)?['anthropic','openai']:['openai','anthropic'];}
+function viaProxy(url,sl){const px=proxy();if(!px||sl.noProxy)return url;const m=/\{url\}|%7Burl%7D/i;return m.test(px)?px.replace(m,()=>encodeURIComponent(url)):px.replace(/\/+$/,'')+'/'+url;}
+async function ask(msgs){
+  const sl=slots().find(s=>s.id===S.slotId);
+  if(!sl||!sl.url||!sl.key)throw new Error('Нет модели ИИ. Добавьте слот (адрес API, ключ, модель) в обычном чате: Настройки → Модель.');
+  const {base}=parseUrl(sl.url),errs=[];
+  for(const fmt of formats(sl)){
+    const url=base+(fmt==='anthropic'?'/messages':'/chat/completions'),h={'content-type':'application/json'};
+    if(fmt==='anthropic'){h['x-api-key']=sl.key;h['anthropic-version']='2023-06-01';h['anthropic-dangerous-direct-browser-access']='true';}else h['authorization']='Bearer '+sl.key;
+    const content=m=>{if(m.role!=='user'||!m.img)return m.content;
+      const [hd,b]=m.img.split(',');return fmt==='anthropic'?[{type:'image',source:{type:'base64',media_type:hd.slice(5,hd.indexOf(';')),data:b}},{type:'text',text:m.content}]:[{type:'image_url',image_url:{url:m.img}},{type:'text',text:m.content}];};
+    const ms=msgs.map(m=>({role:m.role,content:content(m)}));
+    const body=fmt==='anthropic'?{model:sl.model,max_tokens:4000,system:SYS,messages:ms}:{model:sl.model,max_tokens:4000,messages:[{role:'system',content:SYS}].concat(ms)};
+    let r;try{r=await fetch(viaProxy(url,sl),{method:'POST',headers:h,body:JSON.stringify(body)});}catch(e){errs.push(e.message+(proxy()?' (прокси не ответил — Render может просыпаться до минуты)':' (возможно, нужен прокси: Настройки → Модель → Прокси в обычном чате)'));continue;}
+    if(!r.ok){errs.push(fmt+' '+r.status+': '+(await r.text()).slice(0,300));continue;}
+    const j=await r.json();
+    const txt=fmt==='anthropic'?(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''):((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'');
+    return Array.isArray(txt)?txt.map(x=>x.text||'').join(''):txt;
+  }
+  throw new Error(errs.join('\n'));
+}
+function md(t){
+  const specs=[];
+  t=t.replace(/```spec\s*([\s\S]*?)```/g,(m,j)=>{try{specs.push(JSON.parse(j.trim()));return '\u0000S'+(specs.length-1)+'\u0000';}catch(e){return m;}});
+  const blocks=[];t=t.replace(/```(\w*)\n?([\s\S]*?)```/g,(m,l,c)=>{blocks.push(c);return '\u0000C'+(blocks.length-1)+'\u0000';});
+  let h=esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/^#+\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-*]\s+/gm,'• ');
+  h=h.split(/\n{2,}/).map(p=>'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
+  h=h.replace(/\u0000C(\d+)\u0000/g,(m,i)=>'</p><pre>'+esc(blocks[+i])+'</pre><p>');
+  h=h.replace(/\u0000S(\d+)\u0000/g,(m,i)=>{const s=specs[+i];return '</p><div class="spec"><div class="st">✦ Задание для генерации</div><div class="kv">'+
+    [['Режим',s.mode],['Стиль',s.style],['Полигоны',s.target_polycount&&(+s.target_polycount).toLocaleString('ru-RU')],['Топология',s.topology],['Промпт',s.prompt]].filter(x=>x[1]).map(x=>x[0]+': <b>'+esc(x[1])+'</b>').join('<br>')+
+    `</div><div class="acts"><button class="b pri" data-spec='${esc(JSON.stringify(s))}'>Перенести в форму</button><button class="b" data-specgo='${esc(JSON.stringify(s))}'>Перенести и запустить</button></div></div><p>`;});
+  return h.replace(/<p>\s*<\/p>/g,'');
+}
+function renderChat(busy){
+  const c=$('chat');
+  if(!S.chat.length&&!busy){c.innerHTML=`<div class="welcome"><h4>Что будем моделировать?</h4>Опишите идею — агент уточнит детали, составит промпт и параметры (стиль, полигоны, текстуры, риг) и перенесёт их в форму. Может писать скрипты для Blender.
+    <div class="sugg"><button>Соломенная стена для постройки в стиле Rust, low-poly для мобилки</button><button>Персонаж-рыцарь в стиле Roblox с ригом и анимацией ходьбы</button><button>Как уменьшить полигоны модели без потери формы?</button><button>Напиши скрипт Blender: 10 ящиков разного размера в ряд</button></div></div>`;return;}
+  c.innerHTML=S.chat.map(m=>m.role==='user'?`<div class="m u"><div class="bb">${m.img?'<img src="'+m.img+'" style="max-width:140px;border-radius:8px;display:block;margin-bottom:6px">':''}${esc(m.content)}</div></div>`:
+    m.err?`<div class="m err"><div class="bb">${esc(m.content)}</div></div>`:`<div class="m a"><div class="bb">${md(m.content)}</div></div>`).join('')+(busy?'<div class="m typing">Агент думает…</div>':'');
+  c.scrollTop=c.scrollHeight;
+}
+$('chat').onclick=e=>{
+  const s=e.target.closest('.sugg button');if(s){$('cInp').value=s.textContent;send();return;}
+  const a=e.target.closest('[data-spec],[data-specgo]');if(!a)return;
+  try{applySpec(JSON.parse(a.dataset.spec||a.dataset.specgo));if(a.dataset.specgo)generate();if(innerWidth<=760)setTab('create');}catch(err){toast('Не удалось прочитать задание');}
+};
+let busy=false;
+async function send(text,opts){
+  const v=(text!=null?text:$('cInp').value).trim();if(!v||busy)return;
+  if(text==null){$('cInp').value='';grow();}
+  const m={role:'user',content:v};if(opts&&opts.img)m.img=opts.img;
+  if(!(opts&&opts.hidden))S.chat.push(m);
+  busy=true;renderChat(true);
+  try{const hist=S.chat.filter(x=>!x.err).slice(-20);const ans=await ask(opts&&opts.hidden?hist.concat(m):hist);
+    if(opts&&opts.onAnswer)opts.onAnswer(ans);else S.chat.push({role:'assistant',content:ans||'(пустой ответ)'});}
+  catch(e){S.chat.push({role:'assistant',err:1,content:e.message});}
+  busy=false;save();renderChat();
+}
+$('cSend').onclick=()=>send();
+const grow=()=>{const t=$('cInp');t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px';};
+$('cInp').oninput=grow;
+$('cInp').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&innerWidth>760){e.preventDefault();send();}};
+$('clrChat').onclick=()=>{if(!S.chat.length||!confirm('Очистить чат агента?'))return;S.chat=[];save();renderChat();};
+$('enhBtn').onclick=()=>{
+  const p=$('prompt').value.trim();if(!p){toast('Сначала коротко опишите объект');return;}
+  toast('ИИ дописывает промпт…');
+  send('Улучши этот промпт для генератора 3D-моделей (стиль: '+S.style+', режим: '+S.mode+'). Ответь ТОЛЬКО готовым промптом на английском, без пояснений:\n'+p,
+    {hidden:true,onAnswer:a=>{const t=String(a||'').replace(/```\w*|```/g,'').trim();if(t){$('prompt').value=t;S.prompt=t;save();toast('Промпт улучшен');}}});
+};
+
+// ---------- Мобильные вкладки ----------
+function setTab(t){$('app').classList.toggle('chat',t==='chat');$('app').classList.toggle('hist',t==='hist');
+  document.querySelectorAll('#mtabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('chatBtn').classList.toggle('on',t==='chat');if(t==='chat')setTimeout(()=>{$('chat').scrollTop=1e9;},0);}
+$('mtabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t);};
+$('chatBtn').onclick=()=>{const on=$('app').classList.contains('chat');if(innerWidth>1100){$('right').scrollIntoView();$('cInp').focus();return;}setTab(on?'create':'chat');};
+
+// ---------- Старт ----------
+fillSlots();syncForm();renderHist();renderChat();
+try{await loadThree();initVP();applyLight();setModel(demoModel(),'Демо: кристалл');}
+catch(e){console.error(e);const d=document.createElement('div');d.className='vpfail';d.innerHTML='<b>3D-вьюпорт не загрузился</b><br>Не удалось скачать three.js с CDN. Проверьте интернет / VPN и обновите страницу. Форма и агент работают.';vp.appendChild(d);}
+window.addEventListener('storage',e=>{if(e.key===SLOTKEY)fillSlots();});
+</script>
+</body>
+</html>
