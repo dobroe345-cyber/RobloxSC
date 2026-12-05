@@ -346,7 +346,10 @@ def run_blender(job, op, **kw):
 def blender_job(job, jid, s):
     fmt = s.get("format") or "glb"
     pack = bool(s.get("pack"))
-    if s.get("script"):
+    if isinstance(s.get("ap1"), dict):  # модель ai-pro-1: геометрия из JSON, без скрипта
+        spec, rep, d = run_blender(job, "ap1", model=s["ap1"], fmt=fmt, pack=pack,
+                                   height_m=s.get("height_m") if s.get("fit_height") else None)
+    elif s.get("script"):
         spec, rep, d = run_blender(job, "script", script=s["script"], fmt=fmt, pack=pack,
                                    height_m=s.get("height_m") if s.get("fit_height") else None)
     else:
@@ -362,12 +365,17 @@ def blender_job(job, jid, s):
     if pack:
         upd(job, stage="Упаковываю ZIP", progress=92)
         import zipfile
-        if s.get("script"):
+        if isinstance(s.get("ap1"), dict):
+            with open(os.path.join(d, "model.ap1.json"), "w", encoding="utf-8") as f:
+                json.dump(s["ap1"], f, ensure_ascii=False, indent=1)
+        elif s.get("script"):
             with open(os.path.join(d, "script.py"), "w", encoding="utf-8") as f:
                 f.write(s["script"])
         with open(os.path.join(d, "README.txt"), "w", encoding="utf-8") as f:
-            f.write("3D Agent\n%s\n\nmodel.glb — для игры/просмотра, model.fbx — Unity/Roblox Studio, model.obj — универсальный,\n"
-                    "model.blend — открыть в Blender, script.py — скрипт, по которому собрана модель.\n" % (s.get("prompt") or ""))
+            f.write("3D Agent%s\n%s\n\nmodel.glb — для игры/просмотра, model.fbx — Unity/Roblox Studio, model.obj — универсальный,\n"
+                    "model.blend — открыть в Blender, %s\n" % (" · ai-pro-1" if s.get("ap1") else "", s.get("prompt") or "",
+                    "model.ap1.json — описание модели в формате AP1 (ai-pro-1)." if s.get("ap1") else
+                    "script.py — скрипт, по которому собрана модель."))
         zp = os.path.join(FILES_DIR, jid + ".zip")
         with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
             for n in sorted(os.listdir(d)):
@@ -391,8 +399,8 @@ def run_job(jid, s):
     try:
         upd(job, status="running", progress=3, stage="Задача принята")
         mode, engine = s.get("mode"), s.get("engine") or "auto"
-        if s.get("script") or mode == "blender" or engine == "blender":
-            if mode in ("text", "image", "texture", "rig") and not s.get("script"):
+        if s.get("ap1") or s.get("script") or mode == "blender" or engine == "blender":
+            if mode in ("text", "image", "texture", "rig") and not s.get("script") and not s.get("ap1"):
                 raise RuntimeError("Для Blender нужен скрипт: страница должна сначала попросить ИИ написать его")
             job["provider"] = "blender"
             blender_job(job, jid, s)

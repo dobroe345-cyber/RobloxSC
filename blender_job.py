@@ -3,7 +3,9 @@
 job.json:
   op:               "script"  — выполнить bpy-скрипт (его пишет ИИ) и экспортировать сцену
                     "process" — открыть input (GLB) и обработать: размер, полигоны, формат
+                    "ap1"     — собрать модель из описания AP1 (формат ai-pro-1, см. ap1_geom.py)
   script:           код Python (для op=script)
+  model:            JSON-модель AP1 (для op=ap1)
   input:            путь к GLB (для op=process)
   out_glb:          куда сохранить GLB для просмотра
   out_extra:        доп. файл (fbx / obj / blend / usdz / stl), необязательно
@@ -14,10 +16,14 @@ job.json:
   report:           куда записать JSON со статистикой
 """
 import json
+import math
+import os
 import sys
 import traceback
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 args = json.load(open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8"))
 report = {"ok": False}
@@ -54,9 +60,13 @@ def apply_all_modifiers():
         bpy.context.view_layer.objects.active = o
         for m in list(o.modifiers):
             try:
-                bpy.ops.object.modifier_apply(modifier=m.name)
+                with bpy.context.temp_override(object=o, active_object=o):
+                    bpy.ops.object.modifier_apply(modifier=m.name)
             except Exception:
-                o.modifiers.remove(m)
+                try:
+                    bpy.ops.object.modifier_apply(modifier=m.name)
+                except Exception:
+                    o.modifiers.remove(m)
 
 
 def decimate(target, quads):
@@ -115,9 +125,99 @@ def export_extra(path):
         bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
 
 
+def build_ap1(model):
+    """AP1 (Y — вверх) -> объекты Blender (Z — вверх). Одна деталь/копия = один объект, затем всё объединяется."""
+    import ap1_geom
+    meshes, errors = ap1_geom.build(model)
+
+    def lin(rgb):  # цвета AP1 — sRGB (#rrggbb), а Blender ждёт линейные значения
+        return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
+
+    mats = {}
+    for mid, m in (model.get("materials") or {}).items():
+        if not isinstance(m, dict):
+            continue
+        mat = bpy.data.materials.new(str(mid))
+        mat.use_nodes = True
+        bsdf = mat.node_tree.nodes.get("Principled BSDF")
+        r, g, b = lin(ap1_geom.hex_rgb(m.get("color")))
+        mat.diffuse_color = (r, g, b, 1)
+        if bsdf:
+            bsdf.inputs["Base Color"].default_value = (r, g, b, 1)
+            bsdf.inputs["Metallic"].default_value = max(0.0, min(1.0, ap1_geom._num(m.get("metal"), 0)))
+            bsdf.inputs["Roughness"].default_value = max(0.0, min(1.0, ap1_geom._num(m.get("rough"), 0.6)))
+            if m.get("emissive"):
+                er, eg, eb = lin(ap1_geom.hex_rgb(m.get("emissive"), (0, 0, 0)))
+                for key in ("Emission Color", "Emission"):
+                    if key in bsdf.inputs:
+                        bsdf.inputs[key].default_value = (er, eg, eb, 1)
+                        break
+                if "Emission Strength" in bsdf.inputs:
+                    bsdf.inputs["Emission Strength"].default_value = ap1_geom._num(m.get("emit_strength"), 2.0)
+        mats[str(mid)] = mat
+    def default_mat():
+        if "__default" not in mats:
+            m = bpy.data.materials.new("default")
+            m.diffuse_color = (0.32, 0.32, 0.32, 1)
+            mats["__default"] = m
+        return mats["__default"]
+
+    objs = []
+    for mm in meshes:
+        me = bpy.data.meshes.new(mm["name"])
+        me.from_pydata([(x, -z, y) for x, y, z in mm["verts"]], [], mm["faces"])
+        for poly, sm in zip(me.polygons, mm["smooth"]):
+            poly.use_smooth = bool(sm)
+        me.validate()
+        if any(mm["smooth"]):
+            try:
+                me.set_sharp_from_angle(angle=math.radians(40))
+            except Exception:
+                pass
+        ob = bpy.data.objects.new(mm["name"], me)
+        bpy.context.scene.collection.objects.link(ob)
+        me.materials.append(mats.get(str(mm.get("mat"))) or default_mat())
+        if mm["bevel"] > 0:
+            bv = ob.modifiers.new("Bevel", "BEVEL")
+            bv.width = mm["bevel"]
+            bv.segments = 2
+            bv.limit_method = "ANGLE"
+            bv.angle_limit = math.radians(35)
+        objs.append(ob)
+    apply_all_modifiers()
+    joined = len(objs) == 1
+    if len(objs) > 1 and model.get("join", True):  # одна модель = один объект (удобно для Roblox Studio / Unity)
+        for ob in bpy.context.scene.objects:
+            ob.select_set(ob in objs)
+        bpy.context.view_layer.objects.active = objs[0]
+        try:
+            with bpy.context.temp_override(active_object=objs[0], object=objs[0], selected_objects=objs,
+                                           selected_editable_objects=objs):
+                bpy.ops.object.join()
+            joined = True
+        except Exception as e:
+            report["join_error"] = str(e)[:200]
+    if joined:
+        ob = bpy.context.view_layer.objects.active or objs[0]
+        title = str(model.get("title") or "Model")[:60]
+        ob.name = title
+        ob.data.name = title
+    bpy.context.view_layer.update()
+    lo, hi = bbox()  # поставить на пол
+    for o in meshes_list():
+        o.location.z -= lo.z
+    report["ap1_warnings"] = errors[:10]
+
+
+def meshes_list():
+    return [o for o in bpy.context.scene.objects if o.type == "MESH" and o.parent is None]
+
+
 try:
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    if args["op"] == "script":
+    if args["op"] == "ap1":
+        build_ap1(args["model"])
+    elif args["op"] == "script":
         g = {"__name__": "__main__", "bpy": bpy}
         exec(compile(args["script"], "<скрипт ИИ>", "exec"), g)
         if bpy.context.object and bpy.context.object.mode != "OBJECT":

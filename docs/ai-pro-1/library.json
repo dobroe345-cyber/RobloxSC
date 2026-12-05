@@ -1,0 +1,2643 @@
+{
+ "name": "ai-pro-1 library",
+ "version": 1,
+ "format": "AP1",
+ "about": "Эталонные модели для обучения ai-pro-1 (few-shot). Метры, Y вверх, модель стоит на y=0, лицом к +Z.",
+ "models": [
+  {
+   "id": "pickaxe",
+   "title": "Кирка",
+   "tags": [
+    "кирка",
+    "инструмент",
+    "добыча",
+    "pickaxe",
+    "pick",
+    "tool",
+    "mining",
+    "rust"
+   ],
+   "prompt": "Iron pickaxe: wooden handle with leather grip, curved iron head with two tapered spikes, wedge on top",
+   "ap1": {
+    "ap1": 1,
+    "title": "Кирка",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "leather": {
+      "color": "#3b2618",
+      "rough": 0.7
+     }
+    },
+    "parts": [
+     {
+      "name": "handle",
+      "type": "cylinder",
+      "r_bottom": 0.021,
+      "r_top": 0.018,
+      "h": 0.86,
+      "seg": 10,
+      "pos": [
+       0,
+       0.43,
+       0
+      ],
+      "mat": "wood"
+     },
+     {
+      "name": "butt_cap",
+      "type": "cylinder",
+      "r": 0.024,
+      "h": 0.022,
+      "seg": 10,
+      "pos": [
+       0,
+       0.011,
+       0
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "grip",
+      "type": "cylinder",
+      "r": 0.0235,
+      "h": 0.2,
+      "seg": 10,
+      "pos": [
+       0,
+       0.13,
+       0
+      ],
+      "mat": "leather"
+     },
+     {
+      "name": "grip_wrap",
+      "type": "torus",
+      "R": 0.024,
+      "r": 0.004,
+      "seg": 12,
+      "tseg": 5,
+      "pos": [
+       0,
+       0.045,
+       0
+      ],
+      "array": {
+       "count": 6,
+       "offset": [
+        0,
+        0.034,
+        0
+       ]
+      },
+      "mat": "leather"
+     },
+     {
+      "name": "head_eye",
+      "type": "box",
+      "size": [
+       0.075,
+       0.085,
+       0.056
+      ],
+      "pos": [
+       0,
+       0.815,
+       0
+      ],
+      "mat": "iron",
+      "bevel": 0.004
+     },
+     {
+      "name": "head_spike",
+      "type": "tube",
+      "points": [
+       [
+        0.03,
+        0.825,
+        0
+       ],
+       [
+        0.16,
+        0.84,
+        0
+       ],
+       [
+        0.29,
+        0.8,
+        0
+       ],
+       [
+        0.37,
+        0.73,
+        0
+       ]
+      ],
+      "r": 0.024,
+      "r_end": 0.003,
+      "seg": 8,
+      "scale": [
+       1,
+       1,
+       0.75
+      ],
+      "mirror": "x",
+      "mat": "iron"
+     },
+     {
+      "name": "handle_top",
+      "type": "cylinder",
+      "r": 0.016,
+      "h": 0.03,
+      "seg": 10,
+      "pos": [
+       0,
+       0.872,
+       0
+      ],
+      "mat": "wood"
+     },
+     {
+      "name": "wedge",
+      "type": "box",
+      "size": [
+       0.006,
+       0.012,
+       0.03
+      ],
+      "pos": [
+       0,
+       0.884,
+       0
+      ],
+      "mat": "iron_dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "hatchet",
+   "title": "Топор",
+   "tags": [
+    "топор",
+    "топорик",
+    "инструмент",
+    "дерево",
+    "hatchet",
+    "axe",
+    "tool",
+    "rust"
+   ],
+   "prompt": "Hatchet: slightly curved wooden handle, single-bit iron axe head with flared blade and polished steel edge, leather grip",
+   "ap1": {
+    "ap1": 1,
+    "title": "Топор",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "steel": {
+      "color": "#a9adb2",
+      "metal": 0.95,
+      "rough": 0.25
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "leather": {
+      "color": "#3b2618",
+      "rough": 0.7
+     }
+    },
+    "parts": [
+     {
+      "name": "handle",
+      "type": "tube",
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0.012,
+        0.2,
+        0
+       ],
+       [
+        0.004,
+        0.4,
+        0
+       ],
+       [
+        -0.012,
+        0.6,
+        0
+       ]
+      ],
+      "r": 0.019,
+      "r_end": 0.016,
+      "seg": 10,
+      "mat": "wood"
+     },
+     {
+      "name": "grip",
+      "type": "cylinder",
+      "r": 0.023,
+      "h": 0.13,
+      "seg": 10,
+      "pos": [
+       0.006,
+       0.09,
+       0
+      ],
+      "mat": "leather"
+     },
+     {
+      "name": "head",
+      "type": "extrude",
+      "shape": [
+       [
+        -0.05,
+        -0.032
+       ],
+       [
+        0.02,
+        -0.026
+       ],
+       [
+        0.08,
+        -0.05
+       ],
+       [
+        0.14,
+        -0.075
+       ],
+       [
+        0.15,
+        0
+       ],
+       [
+        0.14,
+        0.06
+       ],
+       [
+        0.08,
+        0.042
+       ],
+       [
+        0.02,
+        0.03
+       ],
+       [
+        -0.05,
+        0.032
+       ]
+      ],
+      "depth": 0.032,
+      "pos": [
+       0,
+       0.54,
+       0
+      ],
+      "mat": "iron",
+      "bevel": 0.003
+     },
+     {
+      "name": "edge",
+      "type": "extrude",
+      "shape": [
+       [
+        0.135,
+        -0.077
+       ],
+       [
+        0.16,
+        -0.08
+       ],
+       [
+        0.172,
+        0
+       ],
+       [
+        0.16,
+        0.064
+       ],
+       [
+        0.135,
+        0.062
+       ],
+       [
+        0.15,
+        0
+       ]
+      ],
+      "depth": 0.012,
+      "pos": [
+       0,
+       0.54,
+       0
+      ],
+      "mat": "steel"
+     },
+     {
+      "name": "rivet",
+      "type": "cylinder",
+      "r": 0.006,
+      "h": 0.036,
+      "seg": 8,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       -0.012,
+       0.54,
+       0
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "handle_cap",
+      "type": "sphere",
+      "r": 0.02,
+      "seg": 10,
+      "scale": [
+       1,
+       0.6,
+       1
+      ],
+      "pos": [
+       -0.013,
+       0.6,
+       0
+      ],
+      "mat": "wood"
+     }
+    ]
+   }
+  },
+  {
+   "id": "wood_box",
+   "title": "Деревянный ящик",
+   "tags": [
+    "ящик",
+    "сундук",
+    "хранилище",
+    "коробка",
+    "box",
+    "chest",
+    "crate",
+    "storage",
+    "rust"
+   ],
+   "prompt": "Small wooden storage box: horizontal planks with gaps, plank lid, iron corner brackets, front latch with ring, side handles",
+   "ap1": {
+    "ap1": 1,
+    "title": "Деревянный ящик",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     },
+     "wood_light": {
+      "color": "#9a7148",
+      "rough": 0.8
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     }
+    },
+    "parts": [
+     {
+      "name": "core",
+      "type": "box",
+      "size": [
+       0.76,
+       0.43,
+       0.46
+      ],
+      "pos": [
+       0,
+       0.225,
+       0
+      ],
+      "mat": "wood_dark"
+     },
+     {
+      "name": "plank_front",
+      "type": "box",
+      "size": [
+       0.8,
+       0.14,
+       0.022
+      ],
+      "pos": [
+       0,
+       0.08,
+       0.24
+      ],
+      "array": {
+       "count": 3,
+       "offset": [
+        0,
+        0.148,
+        0
+       ]
+      },
+      "mirror": "z",
+      "mat": "wood",
+      "bevel": 0.004
+     },
+     {
+      "name": "plank_side",
+      "type": "box",
+      "size": [
+       0.022,
+       0.14,
+       0.46
+      ],
+      "pos": [
+       0.389,
+       0.08,
+       0
+      ],
+      "array": {
+       "count": 3,
+       "offset": [
+        0,
+        0.148,
+        0
+       ]
+      },
+      "mirror": "x",
+      "mat": "wood",
+      "bevel": 0.004
+     },
+     {
+      "name": "lid_plank",
+      "type": "box",
+      "size": [
+       0.265,
+       0.03,
+       0.53
+      ],
+      "pos": [
+       -0.27,
+       0.465,
+       0
+      ],
+      "array": {
+       "count": 3,
+       "offset": [
+        0.27,
+        0,
+        0
+       ]
+      },
+      "mat": "wood_light",
+      "bevel": 0.004
+     },
+     {
+      "name": "lid_batten",
+      "type": "box",
+      "size": [
+       0.84,
+       0.022,
+       0.06
+      ],
+      "pos": [
+       0,
+       0.49,
+       0.2
+      ],
+      "mirror": "z",
+      "mat": "wood"
+     },
+     {
+      "name": "corner_front",
+      "type": "box",
+      "size": [
+       0.06,
+       0.48,
+       0.006
+      ],
+      "pos": [
+       0.375,
+       0.245,
+       0.254
+      ],
+      "mirror": "xz",
+      "mat": "iron_dark"
+     },
+     {
+      "name": "corner_side",
+      "type": "box",
+      "size": [
+       0.006,
+       0.48,
+       0.06
+      ],
+      "pos": [
+       0.403,
+       0.245,
+       0.225
+      ],
+      "mirror": "xz",
+      "mat": "iron_dark"
+     },
+     {
+      "name": "corner_bolt",
+      "type": "cylinder",
+      "r": 0.007,
+      "h": 0.006,
+      "seg": 8,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       0.375,
+       0.05,
+       0.258
+      ],
+      "array": {
+       "count": 3,
+       "offset": [
+        0,
+        0.19,
+        0
+       ]
+      },
+      "mirror": "xz",
+      "mat": "iron"
+     },
+     {
+      "name": "latch_plate",
+      "type": "box",
+      "size": [
+       0.07,
+       0.09,
+       0.01
+      ],
+      "pos": [
+       0,
+       0.415,
+       0.256
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "latch_ring",
+      "type": "torus",
+      "R": 0.02,
+      "r": 0.004,
+      "seg": 14,
+      "tseg": 6,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.37,
+       0.263
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "side_handle",
+      "type": "tube",
+      "points": [
+       [
+        0.4,
+        0.31,
+        -0.07
+       ],
+       [
+        0.44,
+        0.31,
+        -0.05
+       ],
+       [
+        0.44,
+        0.31,
+        0.05
+       ],
+       [
+        0.4,
+        0.31,
+        0.07
+       ]
+      ],
+      "r": 0.008,
+      "seg": 8,
+      "mirror": "x",
+      "mat": "iron"
+     }
+    ]
+   }
+  },
+  {
+   "id": "barrel",
+   "title": "Бочка",
+   "tags": [
+    "бочка",
+    "бочонок",
+    "емкость",
+    "barrel",
+    "cask",
+    "keg",
+    "container",
+    "rust"
+   ],
+   "prompt": "Wooden barrel: bulging body made of staves, recessed lid, four iron hoops, small bung on the side",
+   "ap1": {
+    "ap1": 1,
+    "title": "Бочка",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     }
+    },
+    "parts": [
+     {
+      "name": "body",
+      "type": "lathe",
+      "profile": [
+       [
+        0,
+        0.01
+       ],
+       [
+        0.25,
+        0.01
+       ],
+       [
+        0.272,
+        0.1
+       ],
+       [
+        0.297,
+        0.28
+       ],
+       [
+        0.305,
+        0.45
+       ],
+       [
+        0.297,
+        0.62
+       ],
+       [
+        0.272,
+        0.8
+       ],
+       [
+        0.25,
+        0.89
+       ],
+       [
+        0,
+        0.89
+       ]
+      ],
+      "seg": 18,
+      "flat": true,
+      "mat": "wood"
+     },
+     {
+      "name": "lid",
+      "type": "cylinder",
+      "r": 0.235,
+      "h": 0.012,
+      "seg": 18,
+      "pos": [
+       0,
+       0.893,
+       0
+      ],
+      "mat": "wood_dark"
+     },
+     {
+      "name": "hoop_low",
+      "type": "torus",
+      "R": 0.282,
+      "r": 0.01,
+      "seg": 24,
+      "tseg": 6,
+      "scale": [
+       1,
+       2.2,
+       1
+      ],
+      "pos": [
+       0,
+       0.13,
+       0
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "hoop_mid",
+      "type": "torus",
+      "R": 0.304,
+      "r": 0.01,
+      "seg": 24,
+      "tseg": 6,
+      "scale": [
+       1,
+       2.2,
+       1
+      ],
+      "pos": [
+       0,
+       0.3,
+       0
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "hoop_mid2",
+      "type": "torus",
+      "R": 0.304,
+      "r": 0.01,
+      "seg": 24,
+      "tseg": 6,
+      "scale": [
+       1,
+       2.2,
+       1
+      ],
+      "pos": [
+       0,
+       0.6,
+       0
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "hoop_top",
+      "type": "torus",
+      "R": 0.282,
+      "r": 0.01,
+      "seg": 24,
+      "tseg": 6,
+      "scale": [
+       1,
+       2.2,
+       1
+      ],
+      "pos": [
+       0,
+       0.77,
+       0
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "bung",
+      "type": "cylinder",
+      "r": 0.022,
+      "h": 0.02,
+      "seg": 10,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.45,
+       0.302
+      ],
+      "mat": "wood_dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "sword",
+   "title": "Меч",
+   "tags": [
+    "меч",
+    "клинок",
+    "оружие",
+    "холодное",
+    "sword",
+    "blade",
+    "weapon",
+    "melee"
+   ],
+   "prompt": "Steel longsword standing upright: diamond cross-section blade with sharp tip, cross guard with round ends, leather-wrapped grip, round pommel",
+   "ap1": {
+    "ap1": 1,
+    "title": "Меч",
+    "materials": {
+     "steel": {
+      "color": "#a9adb2",
+      "metal": 0.95,
+      "rough": 0.25
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "leather": {
+      "color": "#3b2618",
+      "rough": 0.7
+     }
+    },
+    "parts": [
+     {
+      "name": "pommel",
+      "type": "sphere",
+      "r": 0.028,
+      "seg": 12,
+      "scale": [
+       1,
+       0.85,
+       0.7
+      ],
+      "pos": [
+       0,
+       0.024,
+       0
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "grip",
+      "type": "cylinder",
+      "r_bottom": 0.015,
+      "r_top": 0.017,
+      "h": 0.17,
+      "seg": 10,
+      "pos": [
+       0,
+       0.13,
+       0
+      ],
+      "mat": "leather"
+     },
+     {
+      "name": "grip_wrap",
+      "type": "torus",
+      "R": 0.017,
+      "r": 0.003,
+      "seg": 10,
+      "tseg": 4,
+      "pos": [
+       0,
+       0.06,
+       0
+      ],
+      "array": {
+       "count": 7,
+       "offset": [
+        0,
+        0.024,
+        0
+       ]
+      },
+      "mat": "leather"
+     },
+     {
+      "name": "guard",
+      "type": "box",
+      "size": [
+       0.2,
+       0.024,
+       0.034
+      ],
+      "pos": [
+       0,
+       0.227,
+       0
+      ],
+      "mat": "iron",
+      "bevel": 0.004
+     },
+     {
+      "name": "guard_end",
+      "type": "sphere",
+      "r": 0.017,
+      "seg": 10,
+      "pos": [
+       0.1,
+       0.227,
+       0
+      ],
+      "mirror": "x",
+      "mat": "iron"
+     },
+     {
+      "name": "blade",
+      "type": "lathe",
+      "profile": [
+       [
+        0,
+        0.239
+       ],
+       [
+        0.03,
+        0.242
+       ],
+       [
+        0.026,
+        0.8
+       ],
+       [
+        0.017,
+        0.9
+       ],
+       [
+        0,
+        0.97
+       ]
+      ],
+      "seg": 4,
+      "scale": [
+       1,
+       1,
+       0.22
+      ],
+      "flat": true,
+      "mat": "steel"
+     }
+    ]
+   }
+  },
+  {
+   "id": "spear",
+   "title": "Каменное копьё",
+   "tags": [
+    "копье",
+    "копьё",
+    "оружие",
+    "spear",
+    "lance",
+    "weapon",
+    "stone",
+    "rust"
+   ],
+   "prompt": "Stone spear: long wooden shaft, flat knapped stone spearhead lashed with rope bindings",
+   "ap1": {
+    "ap1": 1,
+    "title": "Каменное копьё",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "stone": {
+      "color": "#77746d",
+      "rough": 0.95
+     },
+     "rope": {
+      "color": "#a8905e",
+      "rough": 0.95
+     }
+    },
+    "parts": [
+     {
+      "name": "shaft",
+      "type": "cylinder",
+      "r_bottom": 0.017,
+      "r_top": 0.015,
+      "h": 1.62,
+      "seg": 10,
+      "pos": [
+       0,
+       0.81,
+       0
+      ],
+      "mat": "wood"
+     },
+     {
+      "name": "spearhead",
+      "type": "lathe",
+      "profile": [
+       [
+        0,
+        1.58
+       ],
+       [
+        0.034,
+        1.64
+       ],
+       [
+        0.03,
+        1.72
+       ],
+       [
+        0,
+        1.85
+       ]
+      ],
+      "seg": 4,
+      "scale": [
+       1,
+       1,
+       0.3
+      ],
+      "flat": true,
+      "mat": "stone"
+     },
+     {
+      "name": "binding",
+      "type": "torus",
+      "R": 0.017,
+      "r": 0.004,
+      "seg": 10,
+      "tseg": 4,
+      "pos": [
+       0,
+       1.53,
+       0
+      ],
+      "array": {
+       "count": 8,
+       "offset": [
+        0,
+        0.009,
+        0
+       ]
+      },
+      "mat": "rope"
+     },
+     {
+      "name": "lower_binding",
+      "type": "torus",
+      "R": 0.018,
+      "r": 0.004,
+      "seg": 10,
+      "tseg": 4,
+      "pos": [
+       0,
+       0.5,
+       0
+      ],
+      "array": {
+       "count": 5,
+       "offset": [
+        0,
+        0.01,
+        0
+       ]
+      },
+      "mat": "rope"
+     }
+    ]
+   }
+  },
+  {
+   "id": "torch",
+   "title": "Факел",
+   "tags": [
+    "факел",
+    "свет",
+    "огонь",
+    "torch",
+    "light",
+    "fire",
+    "rust"
+   ],
+   "prompt": "Handheld torch: tapered wooden stick, cloth wrapping soaked in tar at the top, glowing flame",
+   "ap1": {
+    "ap1": 1,
+    "title": "Факел",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "cloth": {
+      "color": "#8b7a5c",
+      "rough": 0.95
+     },
+     "rope": {
+      "color": "#a8905e",
+      "rough": 0.95
+     },
+     "fire": {
+      "color": "#ff8a2a",
+      "emissive": "#ff6a00",
+      "rough": 1
+     },
+     "fire_core": {
+      "color": "#ffd36b",
+      "emissive": "#ffbe3a",
+      "rough": 1
+     }
+    },
+    "parts": [
+     {
+      "name": "stick",
+      "type": "cylinder",
+      "r_bottom": 0.016,
+      "r_top": 0.022,
+      "h": 0.45,
+      "seg": 10,
+      "pos": [
+       0,
+       0.225,
+       0
+      ],
+      "mat": "wood"
+     },
+     {
+      "name": "cloth",
+      "type": "lathe",
+      "profile": [
+       [
+        0,
+        0.37
+       ],
+       [
+        0.03,
+        0.375
+       ],
+       [
+        0.042,
+        0.42
+       ],
+       [
+        0.04,
+        0.47
+       ],
+       [
+        0.03,
+        0.5
+       ],
+       [
+        0,
+        0.505
+       ]
+      ],
+      "seg": 10,
+      "flat": true,
+      "mat": "cloth"
+     },
+     {
+      "name": "cloth_wrap",
+      "type": "torus",
+      "R": 0.04,
+      "r": 0.006,
+      "seg": 12,
+      "tseg": 4,
+      "rot": [
+       0,
+       0,
+       8
+      ],
+      "pos": [
+       0,
+       0.41,
+       0
+      ],
+      "array": {
+       "count": 3,
+       "offset": [
+        0,
+        0.028,
+        0
+       ]
+      },
+      "mat": "rope"
+     },
+     {
+      "name": "flame",
+      "type": "lathe",
+      "profile": [
+       [
+        0,
+        0.48
+       ],
+       [
+        0.045,
+        0.51
+       ],
+       [
+        0.04,
+        0.57
+       ],
+       [
+        0.02,
+        0.63
+       ],
+       [
+        0,
+        0.69
+       ]
+      ],
+      "seg": 8,
+      "flat": true,
+      "mat": "fire"
+     },
+     {
+      "name": "flame_core",
+      "type": "lathe",
+      "profile": [
+       [
+        0,
+        0.5
+       ],
+       [
+        0.025,
+        0.52
+       ],
+       [
+        0.02,
+        0.57
+       ],
+       [
+        0,
+        0.62
+       ]
+      ],
+      "seg": 6,
+      "flat": true,
+      "pos": [
+       0,
+       0.012,
+       0.012
+      ],
+      "mat": "fire_core"
+     }
+    ]
+   }
+  },
+  {
+   "id": "campfire",
+   "title": "Костёр",
+   "tags": [
+    "костер",
+    "костёр",
+    "огонь",
+    "лагерь",
+    "campfire",
+    "fire",
+    "camp",
+    "rust"
+   ],
+   "prompt": "Campfire: ring of rough stones, logs leaning together in a teepee, ash bed with glowing embers and flames",
+   "ap1": {
+    "ap1": 1,
+    "title": "Костёр",
+    "materials": {
+     "ash": {
+      "color": "#2a2624",
+      "rough": 1
+     },
+     "stone": {
+      "color": "#77746d",
+      "rough": 0.95
+     },
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     },
+     "ember": {
+      "color": "#c2401a",
+      "emissive": "#ff3c00",
+      "rough": 1
+     },
+     "fire": {
+      "color": "#ff8a2a",
+      "emissive": "#ff6a00",
+      "rough": 1
+     },
+     "fire_core": {
+      "color": "#ffd36b",
+      "emissive": "#ffbe3a",
+      "rough": 1
+     }
+    },
+    "parts": [
+     {
+      "name": "ash",
+      "type": "cylinder",
+      "r": 0.33,
+      "h": 0.02,
+      "seg": 16,
+      "pos": [
+       0,
+       0.01,
+       0
+      ],
+      "mat": "ash"
+     },
+     {
+      "name": "stone",
+      "type": "sphere",
+      "r": 0.075,
+      "seg": 8,
+      "flat": true,
+      "scale": [
+       1.25,
+       0.7,
+       1
+      ],
+      "rot": [
+       0,
+       20,
+       0
+      ],
+      "pos": [
+       0.42,
+       0.045,
+       0
+      ],
+      "radial": {
+       "count": 11,
+       "angle": 360
+      },
+      "mat": "stone"
+     },
+     {
+      "name": "log",
+      "type": "tube",
+      "points": [
+       [
+        0.3,
+        0.025,
+        0
+       ],
+       [
+        0.03,
+        0.4,
+        0
+       ]
+      ],
+      "curve": false,
+      "r": 0.035,
+      "r_end": 0.028,
+      "seg": 8,
+      "radial": {
+       "count": 5,
+       "angle": 360
+      },
+      "mat": "wood_dark"
+     },
+     {
+      "name": "ember",
+      "type": "sphere",
+      "r": 0.03,
+      "seg": 6,
+      "flat": true,
+      "pos": [
+       0.12,
+       0.03,
+       0.05
+      ],
+      "radial": {
+       "count": 6,
+       "angle": 360
+      },
+      "mat": "ember"
+     },
+     {
+      "name": "flame",
+      "type": "lathe",
+      "profile": [
+       [
+        0,
+        0.02
+       ],
+       [
+        0.14,
+        0.08
+       ],
+       [
+        0.1,
+        0.25
+       ],
+       [
+        0,
+        0.5
+       ]
+      ],
+      "seg": 7,
+      "flat": true,
+      "mat": "fire"
+     },
+     {
+      "name": "flame_tongue",
+      "type": "lathe",
+      "profile": [
+       [
+        0,
+        0.02
+       ],
+       [
+        0.06,
+        0.06
+       ],
+       [
+        0.04,
+        0.18
+       ],
+       [
+        0,
+        0.34
+       ]
+      ],
+      "seg": 5,
+      "flat": true,
+      "pos": [
+       0.1,
+       0,
+       0
+      ],
+      "radial": {
+       "count": 3,
+       "angle": 360
+      },
+      "mat": "fire"
+     },
+     {
+      "name": "flame_core",
+      "type": "lathe",
+      "profile": [
+       [
+        0,
+        0.02
+       ],
+       [
+        0.08,
+        0.06
+       ],
+       [
+        0.05,
+        0.18
+       ],
+       [
+        0,
+        0.32
+       ]
+      ],
+      "seg": 6,
+      "flat": true,
+      "mat": "fire_core"
+     }
+    ]
+   }
+  },
+  {
+   "id": "wood_door",
+   "title": "Деревянная дверь",
+   "tags": [
+    "дверь",
+    "вход",
+    "постройка",
+    "door",
+    "wooden door",
+    "building",
+    "rust"
+   ],
+   "prompt": "Wooden door 1x2.1 m: five vertical planks, two horizontal braces and a diagonal brace, iron hinges and nails, ring handle",
+   "ap1": {
+    "ap1": 1,
+    "title": "Деревянная дверь",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     }
+    },
+    "parts": [
+     {
+      "name": "plank",
+      "type": "box",
+      "size": [
+       0.195,
+       2.1,
+       0.05
+      ],
+      "pos": [
+       -0.4,
+       1.05,
+       0
+      ],
+      "array": {
+       "count": 5,
+       "offset": [
+        0.2,
+        0,
+        0
+       ]
+      },
+      "mat": "wood",
+      "bevel": 0.005
+     },
+     {
+      "name": "brace",
+      "type": "box",
+      "size": [
+       0.96,
+       0.12,
+       0.03
+      ],
+      "pos": [
+       0,
+       0.4,
+       0.04
+      ],
+      "array": {
+       "count": 2,
+       "offset": [
+        0,
+        1.3,
+        0
+       ]
+      },
+      "mat": "wood_dark",
+      "bevel": 0.004
+     },
+     {
+      "name": "diagonal",
+      "type": "box",
+      "size": [
+       1.3,
+       0.11,
+       0.03
+      ],
+      "rot": [
+       0,
+       0,
+       55.9
+      ],
+      "pos": [
+       0,
+       1.05,
+       0.04
+      ],
+      "mat": "wood_dark",
+      "bevel": 0.004
+     },
+     {
+      "name": "hinge",
+      "type": "box",
+      "size": [
+       0.34,
+       0.05,
+       0.008
+      ],
+      "pos": [
+       -0.33,
+       0.22,
+       0.029
+      ],
+      "array": {
+       "count": 2,
+       "offset": [
+        0,
+        1.66,
+        0
+       ]
+      },
+      "mat": "iron_dark"
+     },
+     {
+      "name": "hinge_barrel",
+      "type": "cylinder",
+      "r": 0.016,
+      "h": 0.07,
+      "seg": 10,
+      "pos": [
+       -0.5,
+       0.22,
+       0.02
+      ],
+      "array": {
+       "count": 2,
+       "offset": [
+        0,
+        1.66,
+        0
+       ]
+      },
+      "mat": "iron_dark"
+     },
+     {
+      "name": "nail",
+      "type": "cylinder",
+      "r": 0.008,
+      "h": 0.008,
+      "seg": 6,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       -0.4,
+       0.4,
+       0.058
+      ],
+      "array": {
+       "count": 5,
+       "offset": [
+        0.2,
+        0,
+        0
+       ]
+      },
+      "mat": "iron"
+     },
+     {
+      "name": "nail_top",
+      "type": "cylinder",
+      "r": 0.008,
+      "h": 0.008,
+      "seg": 6,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       -0.4,
+       1.7,
+       0.058
+      ],
+      "array": {
+       "count": 5,
+       "offset": [
+        0.2,
+        0,
+        0
+       ]
+      },
+      "mat": "iron"
+     },
+     {
+      "name": "handle_plate",
+      "type": "box",
+      "size": [
+       0.07,
+       0.14,
+       0.008
+      ],
+      "pos": [
+       0.38,
+       1.05,
+       0.029
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "handle_ring",
+      "type": "torus",
+      "R": 0.045,
+      "r": 0.007,
+      "seg": 16,
+      "tseg": 6,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       0.38,
+       1.0,
+       0.04
+      ],
+      "mat": "iron"
+     }
+    ]
+   }
+  },
+  {
+   "id": "wood_wall",
+   "title": "Деревянная стена",
+   "tags": [
+    "стена",
+    "бревна",
+    "постройка",
+    "дом",
+    "wall",
+    "log wall",
+    "wooden wall",
+    "building",
+    "rust"
+   ],
+   "prompt": "Wooden wall section 3x3 m for a base: stacked horizontal logs, two square posts at the ends, iron straps",
+   "ap1": {
+    "ap1": 1,
+    "title": "Деревянная стена",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_light": {
+      "color": "#9a7148",
+      "rough": 0.8
+     },
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     }
+    },
+    "parts": [
+     {
+      "name": "log",
+      "type": "cylinder",
+      "r": 0.15,
+      "h": 2.9,
+      "seg": 10,
+      "rot": [
+       0,
+       0,
+       90
+      ],
+      "pos": [
+       0,
+       0.15,
+       0
+      ],
+      "array": {
+       "count": 10,
+       "offset": [
+        0,
+        0.285,
+        0
+       ]
+      },
+      "mat": "wood"
+     },
+     {
+      "name": "log_end",
+      "type": "cylinder",
+      "r": 0.12,
+      "h": 0.01,
+      "seg": 10,
+      "rot": [
+       0,
+       0,
+       90
+      ],
+      "pos": [
+       1.451,
+       0.15,
+       0
+      ],
+      "array": {
+       "count": 10,
+       "offset": [
+        0,
+        0.285,
+        0
+       ]
+      },
+      "mirror": "x",
+      "mat": "wood_light"
+     },
+     {
+      "name": "post",
+      "type": "box",
+      "size": [
+       0.24,
+       3.0,
+       0.36
+      ],
+      "pos": [
+       1.38,
+       1.5,
+       0
+      ],
+      "mirror": "x",
+      "mat": "wood_dark",
+      "bevel": 0.01
+     },
+     {
+      "name": "strap",
+      "type": "box",
+      "size": [
+       0.06,
+       2.9,
+       0.012
+      ],
+      "pos": [
+       0.75,
+       1.45,
+       0.155
+      ],
+      "mirror": "xz",
+      "mat": "iron_dark"
+     },
+     {
+      "name": "strap_bolt",
+      "type": "cylinder",
+      "r": 0.012,
+      "h": 0.01,
+      "seg": 8,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       0.75,
+       0.15,
+       0.163
+      ],
+      "array": {
+       "count": 10,
+       "offset": [
+        0,
+        0.285,
+        0
+       ]
+      },
+      "mirror": "xz",
+      "mat": "iron"
+     }
+    ]
+   }
+  },
+  {
+   "id": "twig_wall",
+   "title": "Стена из прутьев",
+   "tags": [
+    "стена",
+    "солома",
+    "прутья",
+    "соломенная",
+    "ветки",
+    "wall",
+    "twig wall",
+    "straw",
+    "sticks",
+    "building",
+    "rust"
+   ],
+   "prompt": "Primitive twig wall 3x3 m: rough frame of thick poles, two rows of thin vertical sticks, rope lashings, straw bundles at the bottom",
+   "ap1": {
+    "ap1": 1,
+    "title": "Стена из прутьев",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     },
+     "wood_light": {
+      "color": "#9a7148",
+      "rough": 0.8
+     },
+     "rope": {
+      "color": "#a8905e",
+      "rough": 0.95
+     },
+     "straw": {
+      "color": "#b8984f",
+      "rough": 0.95
+     }
+    },
+    "parts": [
+     {
+      "name": "pole",
+      "type": "cylinder",
+      "r": 0.07,
+      "h": 3.0,
+      "seg": 8,
+      "pos": [
+       1.42,
+       1.5,
+       0
+      ],
+      "mirror": "x",
+      "mat": "wood_dark"
+     },
+     {
+      "name": "rail",
+      "type": "cylinder",
+      "r": 0.06,
+      "h": 3.0,
+      "seg": 8,
+      "rot": [
+       0,
+       0,
+       90
+      ],
+      "pos": [
+       0,
+       0.35,
+       0.08
+      ],
+      "array": {
+       "count": 3,
+       "offset": [
+        0,
+        1.2,
+        0
+       ]
+      },
+      "mat": "wood_dark"
+     },
+     {
+      "name": "stick_front",
+      "type": "cylinder",
+      "r": 0.025,
+      "h": 2.85,
+      "seg": 6,
+      "pos": [
+       -1.3,
+       1.45,
+       0.02
+      ],
+      "array": {
+       "count": 27,
+       "offset": [
+        0.1,
+        0,
+        0
+       ]
+      },
+      "mat": "wood"
+     },
+     {
+      "name": "stick_back",
+      "type": "cylinder",
+      "r": 0.022,
+      "h": 2.7,
+      "seg": 6,
+      "pos": [
+       -1.25,
+       1.37,
+       -0.03
+      ],
+      "array": {
+       "count": 26,
+       "offset": [
+        0.1,
+        0,
+        0
+       ]
+      },
+      "mat": "wood_light"
+     },
+     {
+      "name": "lashing",
+      "type": "torus",
+      "R": 0.085,
+      "r": 0.012,
+      "seg": 10,
+      "tseg": 4,
+      "rot": [
+       0,
+       0,
+       90
+      ],
+      "pos": [
+       1.42,
+       0.35,
+       0.02
+      ],
+      "array": {
+       "count": 3,
+       "offset": [
+        0,
+        1.2,
+        0
+       ]
+      },
+      "mirror": "x",
+      "mat": "rope"
+     },
+     {
+      "name": "straw",
+      "type": "capsule",
+      "r": 0.11,
+      "h": 2.8,
+      "seg": 8,
+      "rot": [
+       0,
+       0,
+       90
+      ],
+      "pos": [
+       0,
+       0.1,
+       0.12
+      ],
+      "flat": true,
+      "mat": "straw"
+     }
+    ]
+   }
+  },
+  {
+   "id": "eoka",
+   "title": "Пистолет Eoka",
+   "tags": [
+    "пистолет",
+    "самодельный",
+    "трубный",
+    "eoka",
+    "pistol",
+    "pipe pistol",
+    "gun",
+    "weapon",
+    "rust"
+   ],
+   "prompt": "Rust-style Eoka pipe pistol: rusty metal pipe barrel wrapped with tape, crude wooden grip and frame, flint striker on top, trigger with guard",
+   "ap1": {
+    "ap1": 1,
+    "title": "Пистолет Eoka",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "rust": {
+      "color": "#6e4630",
+      "metal": 0.6,
+      "rough": 0.75
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "tape": {
+      "color": "#8d8f86",
+      "rough": 0.8
+     },
+     "stone_dark": {
+      "color": "#5b5953",
+      "rough": 0.95
+     },
+     "ash": {
+      "color": "#2a2624",
+      "rough": 1
+     }
+    },
+    "parts": [
+     {
+      "name": "grip",
+      "type": "box",
+      "size": [
+       0.034,
+       0.13,
+       0.05
+      ],
+      "rot": [
+       -18,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.066,
+       -0.05
+      ],
+      "mat": "wood",
+      "bevel": 0.004
+     },
+     {
+      "name": "frame",
+      "type": "box",
+      "size": [
+       0.04,
+       0.045,
+       0.15
+      ],
+      "pos": [
+       0,
+       0.13,
+       -0.02
+      ],
+      "mat": "wood",
+      "bevel": 0.004
+     },
+     {
+      "name": "barrel",
+      "type": "cylinder",
+      "r": 0.017,
+      "h": 0.25,
+      "seg": 12,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.168,
+       0.04
+      ],
+      "mat": "rust"
+     },
+     {
+      "name": "muzzle",
+      "type": "torus",
+      "R": 0.017,
+      "r": 0.004,
+      "seg": 12,
+      "tseg": 5,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.168,
+       0.165
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "bore",
+      "type": "cylinder",
+      "r": 0.009,
+      "h": 0.004,
+      "seg": 10,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.168,
+       0.164
+      ],
+      "mat": "ash"
+     },
+     {
+      "name": "tape",
+      "type": "cylinder",
+      "r": 0.019,
+      "h": 0.03,
+      "seg": 12,
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.168,
+       -0.04
+      ],
+      "array": {
+       "count": 2,
+       "offset": [
+        0,
+        0,
+        0.09
+       ]
+      },
+      "mat": "tape"
+     },
+     {
+      "name": "striker",
+      "type": "tube",
+      "points": [
+       [
+        0,
+        0.15,
+        -0.09
+       ],
+       [
+        0,
+        0.2,
+        -0.08
+       ],
+       [
+        0,
+        0.208,
+        -0.04
+       ]
+      ],
+      "r": 0.004,
+      "seg": 6,
+      "mat": "iron"
+     },
+     {
+      "name": "flint",
+      "type": "box",
+      "size": [
+       0.014,
+       0.01,
+       0.02
+      ],
+      "pos": [
+       0,
+       0.208,
+       -0.035
+      ],
+      "mat": "stone_dark"
+     },
+     {
+      "name": "trigger_guard",
+      "type": "torus",
+      "R": 0.022,
+      "r": 0.003,
+      "seg": 12,
+      "tseg": 4,
+      "rot": [
+       0,
+       0,
+       90
+      ],
+      "arc": 200,
+      "pos": [
+       0,
+       0.1,
+       0.0
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "trigger",
+      "type": "box",
+      "size": [
+       0.006,
+       0.028,
+       0.007
+      ],
+      "rot": [
+       15,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.096,
+       0.0
+      ],
+      "mat": "iron_dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "boulder",
+   "title": "Валун",
+   "tags": [
+    "камень",
+    "валун",
+    "скала",
+    "руда",
+    "rock",
+    "boulder",
+    "stone",
+    "ore",
+    "nature",
+    "rust"
+   ],
+   "prompt": "Large low-poly boulder: several overlapping faceted rock chunks of different sizes, patches of moss on top",
+   "ap1": {
+    "ap1": 1,
+    "title": "Валун",
+    "materials": {
+     "stone": {
+      "color": "#77746d",
+      "rough": 0.95
+     },
+     "stone_dark": {
+      "color": "#5b5953",
+      "rough": 0.95
+     },
+     "moss": {
+      "color": "#55663a",
+      "rough": 1
+     }
+    },
+    "parts": [
+     {
+      "name": "rock_main",
+      "type": "sphere",
+      "r": 0.6,
+      "seg": 9,
+      "flat": true,
+      "scale": [
+       1.3,
+       0.75,
+       1.0
+      ],
+      "rot": [
+       8,
+       25,
+       0
+      ],
+      "pos": [
+       0,
+       0.47,
+       0
+      ],
+      "mat": "stone"
+     },
+     {
+      "name": "rock_side",
+      "type": "sphere",
+      "r": 0.42,
+      "seg": 8,
+      "flat": true,
+      "scale": [
+       1.1,
+       0.8,
+       1.2
+      ],
+      "rot": [
+       -10,
+       60,
+       12
+      ],
+      "pos": [
+       0.62,
+       0.36,
+       0.18
+      ],
+      "mat": "stone_dark"
+     },
+     {
+      "name": "rock_back",
+      "type": "sphere",
+      "r": 0.38,
+      "seg": 7,
+      "flat": true,
+      "scale": [
+       1.2,
+       0.9,
+       1.0
+      ],
+      "rot": [
+       15,
+       -30,
+       5
+      ],
+      "pos": [
+       -0.55,
+       0.33,
+       -0.2
+      ],
+      "mat": "stone"
+     },
+     {
+      "name": "pebble",
+      "type": "sphere",
+      "r": 0.13,
+      "seg": 6,
+      "flat": true,
+      "scale": [
+       1.2,
+       0.7,
+       1
+      ],
+      "pos": [
+       0.3,
+       0.085,
+       0.72
+      ],
+      "mat": "stone_dark"
+     },
+     {
+      "name": "moss",
+      "type": "sphere",
+      "r": 0.4,
+      "seg": 9,
+      "flat": true,
+      "scale": [
+       1.25,
+       0.22,
+       0.95
+      ],
+      "rot": [
+       8,
+       25,
+       0
+      ],
+      "pos": [
+       -0.06,
+       0.86,
+       -0.03
+      ],
+      "mat": "moss"
+     }
+    ]
+   }
+  },
+  {
+   "id": "table",
+   "title": "Деревянный стол",
+   "tags": [
+    "стол",
+    "мебель",
+    "верстак",
+    "table",
+    "furniture",
+    "workbench",
+    "rust"
+   ],
+   "prompt": "Rustic wooden table: thick plank top, four square legs, aprons under the top, lower stretchers",
+   "ap1": {
+    "ap1": 1,
+    "title": "Деревянный стол",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_light": {
+      "color": "#9a7148",
+      "rough": 0.8
+     },
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     }
+    },
+    "parts": [
+     {
+      "name": "top_plank",
+      "type": "box",
+      "size": [
+       1.4,
+       0.05,
+       0.255
+      ],
+      "pos": [
+       0,
+       0.75,
+       -0.26
+      ],
+      "array": {
+       "count": 3,
+       "offset": [
+        0,
+        0,
+        0.26
+       ]
+      },
+      "mat": "wood_light",
+      "bevel": 0.006
+     },
+     {
+      "name": "leg",
+      "type": "box",
+      "size": [
+       0.08,
+       0.72,
+       0.08
+      ],
+      "pos": [
+       0.6,
+       0.36,
+       0.3
+      ],
+      "mirror": "xz",
+      "mat": "wood",
+      "bevel": 0.005
+     },
+     {
+      "name": "apron_long",
+      "type": "box",
+      "size": [
+       1.12,
+       0.1,
+       0.03
+      ],
+      "pos": [
+       0,
+       0.67,
+       0.315
+      ],
+      "mirror": "z",
+      "mat": "wood"
+     },
+     {
+      "name": "apron_short",
+      "type": "box",
+      "size": [
+       0.03,
+       0.1,
+       0.52
+      ],
+      "pos": [
+       0.615,
+       0.67,
+       0
+      ],
+      "mirror": "x",
+      "mat": "wood"
+     },
+     {
+      "name": "stretcher",
+      "type": "box",
+      "size": [
+       0.04,
+       0.05,
+       0.52
+      ],
+      "pos": [
+       0.6,
+       0.15,
+       0
+      ],
+      "mirror": "x",
+      "mat": "wood_dark"
+     },
+     {
+      "name": "stretcher_mid",
+      "type": "box",
+      "size": [
+       1.16,
+       0.05,
+       0.04
+      ],
+      "pos": [
+       0,
+       0.15,
+       0
+      ],
+      "mat": "wood_dark"
+     }
+    ]
+   }
+  }
+ ]
+}
