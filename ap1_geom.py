@@ -275,6 +275,27 @@ TYPES = {"box": box, "cube": box, "cylinder": cylinder, "cone": lambda p: cylind
 SMOOTH_DEFAULT = {"box": False, "cube": False, "extrude": False}
 
 
+def _axis(t, ax, verts):
+    """Поле "axis": развернуть деталь до масштаба и поворота.
+    cylinder/cone/capsule/lathe/torus/sphere: "x" — ось детали вдоль X, "z" — вдоль Z (по умолчанию Y).
+    extrude: "x" — контур рисуется сбоку (x контура → +Z, y → вверх), толщина по X;
+             "y" — контур сверху (x → X, y контура → +Z), толщина по Y; по умолчанию толщина по Z."""
+    ax = str(ax or "").lower()
+    if t == "extrude":
+        if ax == "x":
+            return [(-z, y, x) for x, y, z in verts]
+        if ax == "y":
+            return [(x, -z, y) for x, y, z in verts]
+        return verts
+    if t in ("box", "cube", "tube"):
+        return verts
+    if ax == "x":
+        return [(y, -x, z) for x, y, z in verts]
+    if ax == "z":
+        return [(x, -z, y) for x, y, z in verts]
+    return verts
+
+
 def _transform(verts, p):
     sc = _vec(p.get("scale"), (1, 1, 1))
     m = _euler(_vec(p.get("rot")))
@@ -300,7 +321,7 @@ def part_copies(p):
         s = [False] * len(s)
     elif p.get("smooth") is False or SMOOTH_DEFAULT.get(t) is False:
         s = [False] * len(s)
-    base = _transform(v, p)
+    base = _transform(_axis(t, p.get("axis"), v), p)
     copies = [base]
     arr = p.get("array")
     if isinstance(arr, dict):

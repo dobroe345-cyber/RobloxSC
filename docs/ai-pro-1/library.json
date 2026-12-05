@@ -1,8 +1,8 @@
 {
  "name": "ai-pro-1 library",
- "version": 1,
+ "version": 2,
  "format": "AP1",
- "about": "Эталонные модели для обучения ai-pro-1 (few-shot). Метры, Y вверх, модель стоит на y=0, лицом к +Z.",
+ "about": "Эталонные модели для обучения ai-pro-1 (few-shot). Метры, Y вверх, модель стоит на y=0, лицом к +Z; оружие лежит вдоль +Z.",
  "models": [
   {
    "id": "pickaxe",
@@ -2635,6 +2635,4197 @@
        0
       ],
       "mat": "wood_dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ak47",
+   "title": "Автомат АК-47",
+   "tags": [
+    "калаш",
+    "калашников",
+    "автомат",
+    "ак47",
+    "ak47",
+    "ak-47",
+    "akm",
+    "винтовка",
+    "карабин",
+    "огнестрел",
+    "rifle",
+    "assault rifle",
+    "carbine",
+    "firearm",
+    "gun",
+    "weapon",
+    "оружие",
+    "rust"
+   ],
+   "prompt": "AK-47 assault rifle lying along Z (muzzle forward): stamped receiver with rounded dust cover, long barrel with muzzle brake and front sight, gas tube with wooden upper handguard, wooden lower handguard, curved banana magazine, wooden pistol grip and stock, trigger with guard",
+   "ap1": {
+    "ap1": 1,
+    "title": "Автомат АК-47",
+    "materials": {
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "wood_red": {
+      "color": "#8a4526",
+      "rough": 0.7
+     }
+    },
+    "parts": [
+     {
+      "name": "receiver",
+      "type": "box",
+      "size": [
+       0.05,
+       0.075,
+       0.28
+      ],
+      "pos": [
+       0,
+       0.205,
+       -0.01
+      ],
+      "mat": "iron_dark",
+      "bevel": 0.003
+     },
+     {
+      "name": "dust_cover",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.025,
+      "h": 0.27,
+      "seg": 12,
+      "scale": [
+       1,
+       0.7,
+       1
+      ],
+      "pos": [
+       0,
+       0.238,
+       -0.015
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "rear_sight",
+      "type": "box",
+      "size": [
+       0.022,
+       0.022,
+       0.045
+      ],
+      "pos": [
+       0,
+       0.255,
+       0.125
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "barrel",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.011,
+      "h": 0.36,
+      "seg": 10,
+      "pos": [
+       0,
+       0.215,
+       0.31
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "muzzle_brake",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.015,
+      "h": 0.05,
+      "seg": 10,
+      "pos": [
+       0,
+       0.215,
+       0.49
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "front_sight",
+      "type": "box",
+      "size": [
+       0.014,
+       0.055,
+       0.022
+      ],
+      "pos": [
+       0,
+       0.24,
+       0.44
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "gas_block",
+      "type": "box",
+      "size": [
+       0.03,
+       0.045,
+       0.03
+      ],
+      "pos": [
+       0,
+       0.235,
+       0.34
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "gas_tube",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.011,
+      "h": 0.2,
+      "seg": 10,
+      "pos": [
+       0,
+       0.245,
+       0.225
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "upper_handguard",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.017,
+      "h": 0.15,
+      "seg": 10,
+      "scale": [
+       1.15,
+       0.85,
+       1
+      ],
+      "pos": [
+       0,
+       0.247,
+       0.215
+      ],
+      "mat": "wood_red"
+     },
+     {
+      "name": "lower_handguard",
+      "type": "box",
+      "size": [
+       0.048,
+       0.05,
+       0.18
+      ],
+      "pos": [
+       0,
+       0.2,
+       0.225
+      ],
+      "mat": "wood_red",
+      "bevel": 0.006
+     },
+     {
+      "name": "magazine",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.028,
+      "mat": "iron_dark",
+      "shape": [
+       [
+        0.025,
+        0.175
+       ],
+       [
+        0.045,
+        0.12
+       ],
+       [
+        0.072,
+        0.07
+       ],
+       [
+        0.108,
+        0.03
+       ],
+       [
+        0.15,
+        0.0
+       ],
+       [
+        0.205,
+        0.0
+       ],
+       [
+        0.162,
+        0.03
+       ],
+       [
+        0.128,
+        0.07
+       ],
+       [
+        0.104,
+        0.12
+       ],
+       [
+        0.09,
+        0.175
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "pistol_grip",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.03,
+      "mat": "wood_red",
+      "bevel": 0.003,
+      "shape": [
+       [
+        -0.075,
+        0.17
+       ],
+       [
+        -0.04,
+        0.17
+       ],
+       [
+        -0.06,
+        0.1
+       ],
+       [
+        -0.075,
+        0.055
+       ],
+       [
+        -0.11,
+        0.06
+       ],
+       [
+        -0.095,
+        0.12
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "trigger_guard",
+      "type": "torus",
+      "axis": "x",
+      "R": 0.03,
+      "r": 0.003,
+      "arc": 180,
+      "seg": 10,
+      "tseg": 4,
+      "pos": [
+       0,
+       0.168,
+       -0.012
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "trigger",
+      "type": "box",
+      "size": [
+       0.006,
+       0.028,
+       0.008
+      ],
+      "rot": [
+       20,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.155,
+       -0.012
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "stock",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.04,
+      "mat": "wood_red",
+      "bevel": 0.005,
+      "shape": [
+       [
+        -0.145,
+        0.235
+       ],
+       [
+        -0.145,
+        0.17
+       ],
+       [
+        -0.25,
+        0.13
+       ],
+       [
+        -0.42,
+        0.095
+       ],
+       [
+        -0.42,
+        0.215
+       ],
+       [
+        -0.3,
+        0.225
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "butt_plate",
+      "type": "box",
+      "size": [
+       0.042,
+       0.122,
+       0.012
+      ],
+      "pos": [
+       0,
+       0.155,
+       -0.424
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "selector",
+      "type": "box",
+      "size": [
+       0.004,
+       0.014,
+       0.1
+      ],
+      "pos": [
+       0.027,
+       0.215,
+       -0.04
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "charging_handle",
+      "type": "cylinder",
+      "axis": "x",
+      "r": 0.006,
+      "h": 0.03,
+      "seg": 8,
+      "pos": [
+       0.035,
+       0.222,
+       0.07
+      ],
+      "mat": "iron"
+     }
+    ]
+   }
+  },
+  {
+   "id": "pump_shotgun",
+   "title": "Помповый дробовик",
+   "tags": [
+    "дробовик",
+    "помпа",
+    "помповый",
+    "ружье",
+    "ружьё",
+    "shotgun",
+    "pump shotgun",
+    "gun",
+    "weapon",
+    "оружие",
+    "rust"
+   ],
+   "prompt": "Pump-action shotgun lying along Z: black receiver, long barrel with bead sight, magazine tube under the barrel, ribbed wooden pump forend, wooden stock with rubber butt pad, trigger with guard",
+   "ap1": {
+    "ap1": 1,
+    "title": "Помповый дробовик",
+    "materials": {
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "steel": {
+      "color": "#a9adb2",
+      "metal": 0.95,
+      "rough": 0.25
+     },
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     },
+     "rubber": {
+      "color": "#161616",
+      "rough": 0.9
+     }
+    },
+    "parts": [
+     {
+      "name": "receiver",
+      "type": "box",
+      "size": [
+       0.045,
+       0.08,
+       0.22
+      ],
+      "pos": [
+       0,
+       0.1125,
+       0
+      ],
+      "mat": "iron_dark",
+      "bevel": 0.004
+     },
+     {
+      "name": "barrel",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.012,
+      "h": 0.5,
+      "seg": 12,
+      "pos": [
+       0,
+       0.1375,
+       0.36
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "bead_sight",
+      "type": "sphere",
+      "r": 0.004,
+      "seg": 6,
+      "pos": [
+       0,
+       0.1515,
+       0.6
+      ],
+      "mat": "steel"
+     },
+     {
+      "name": "magazine_tube",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.011,
+      "h": 0.4,
+      "seg": 10,
+      "pos": [
+       0,
+       0.1055,
+       0.31
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "tube_cap",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.012,
+      "h": 0.02,
+      "seg": 10,
+      "pos": [
+       0,
+       0.1055,
+       0.515
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "barrel_clamp",
+      "type": "box",
+      "size": [
+       0.03,
+       0.05,
+       0.015
+      ],
+      "pos": [
+       0,
+       0.1225,
+       0.5
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "pump",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.022,
+      "h": 0.16,
+      "seg": 12,
+      "scale": [
+       1,
+       1.15,
+       1
+      ],
+      "pos": [
+       0,
+       0.1105,
+       0.23
+      ],
+      "mat": "wood"
+     },
+     {
+      "name": "pump_groove",
+      "type": "torus",
+      "axis": "z",
+      "R": 0.0225,
+      "r": 0.003,
+      "seg": 12,
+      "tseg": 4,
+      "scale": [
+       1,
+       1.15,
+       1
+      ],
+      "pos": [
+       0,
+       0.1105,
+       0.18
+      ],
+      "array": {
+       "count": 5,
+       "offset": [
+        0,
+        0,
+        0.025
+       ]
+      },
+      "mat": "wood_dark"
+     },
+     {
+      "name": "trigger_guard",
+      "type": "torus",
+      "axis": "x",
+      "R": 0.028,
+      "r": 0.003,
+      "arc": 180,
+      "seg": 10,
+      "tseg": 4,
+      "pos": [
+       0,
+       0.0725,
+       -0.03
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "trigger",
+      "type": "box",
+      "size": [
+       0.006,
+       0.026,
+       0.008
+      ],
+      "rot": [
+       20,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.0625,
+       -0.03
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "stock",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.042,
+      "mat": "wood",
+      "bevel": 0.005,
+      "shape": [
+       [
+        -0.105,
+        0.205
+       ],
+       [
+        -0.105,
+        0.13
+       ],
+       [
+        -0.16,
+        0.085
+       ],
+       [
+        -0.45,
+        0.06
+       ],
+       [
+        -0.45,
+        0.19
+       ],
+       [
+        -0.2,
+        0.2
+       ]
+      ],
+      "pos": [
+       0,
+       -0.0575,
+       0
+      ]
+     },
+     {
+      "name": "butt_pad",
+      "type": "box",
+      "size": [
+       0.044,
+       0.135,
+       0.02
+      ],
+      "pos": [
+       0,
+       0.0675,
+       -0.455
+      ],
+      "mat": "rubber"
+     }
+    ]
+   }
+  },
+  {
+   "id": "revolver",
+   "title": "Револьвер",
+   "tags": [
+    "револьвер",
+    "пистолет",
+    "наган",
+    "revolver",
+    "pistol",
+    "handgun",
+    "gun",
+    "weapon",
+    "оружие",
+    "rust"
+   ],
+   "prompt": "Six-shot revolver lying along Z, standing on its grip: steel frame, round barrel with top rib and front sight, ejector rod, cylinder drum, curved wooden grip, hammer, trigger with guard",
+   "ap1": {
+    "ap1": 1,
+    "title": "Револьвер",
+    "materials": {
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "steel": {
+      "color": "#a9adb2",
+      "metal": 0.95,
+      "rough": 0.25
+     },
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     }
+    },
+    "parts": [
+     {
+      "name": "frame",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.03,
+      "mat": "iron_dark",
+      "shape": [
+       [
+        -0.09,
+        0.115
+       ],
+       [
+        -0.075,
+        0.13
+       ],
+       [
+        0.04,
+        0.13
+       ],
+       [
+        0.05,
+        0.1
+       ],
+       [
+        0.04,
+        0.08
+       ],
+       [
+        -0.02,
+        0.075
+       ],
+       [
+        -0.045,
+        0.082
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "barrel",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.011,
+      "h": 0.15,
+      "seg": 12,
+      "pos": [
+       0,
+       0.12,
+       0.115
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "barrel_rib",
+      "type": "box",
+      "size": [
+       0.008,
+       0.012,
+       0.15
+      ],
+      "pos": [
+       0,
+       0.133,
+       0.115
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "front_sight",
+      "type": "box",
+      "size": [
+       0.004,
+       0.012,
+       0.012
+      ],
+      "pos": [
+       0,
+       0.142,
+       0.185
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "ejector_rod",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.005,
+      "h": 0.11,
+      "seg": 8,
+      "pos": [
+       0,
+       0.1,
+       0.095
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "drum",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.03,
+      "h": 0.045,
+      "seg": 12,
+      "pos": [
+       0,
+       0.11,
+       0.015
+      ],
+      "mat": "steel"
+     },
+     {
+      "name": "drum_ring",
+      "type": "torus",
+      "axis": "z",
+      "R": 0.022,
+      "r": 0.004,
+      "seg": 12,
+      "tseg": 4,
+      "pos": [
+       0,
+       0.11,
+       0.038
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "grip",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.032,
+      "mat": "wood",
+      "bevel": 0.004,
+      "shape": [
+       [
+        -0.092,
+        0.12
+       ],
+       [
+        -0.045,
+        0.088
+       ],
+       [
+        -0.052,
+        0.045
+       ],
+       [
+        -0.068,
+        0.0
+       ],
+       [
+        -0.108,
+        0.005
+       ],
+       [
+        -0.104,
+        0.06
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "hammer",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.008,
+      "mat": "iron",
+      "shape": [
+       [
+        -0.06,
+        0.125
+       ],
+       [
+        -0.065,
+        0.145
+       ],
+       [
+        -0.08,
+        0.158
+       ],
+       [
+        -0.088,
+        0.152
+       ],
+       [
+        -0.078,
+        0.14
+       ],
+       [
+        -0.075,
+        0.122
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "trigger_guard",
+      "type": "torus",
+      "axis": "x",
+      "R": 0.022,
+      "r": 0.003,
+      "arc": 180,
+      "seg": 10,
+      "tseg": 4,
+      "pos": [
+       0,
+       0.078,
+       -0.02
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "trigger",
+      "type": "box",
+      "size": [
+       0.005,
+       0.022,
+       0.006
+      ],
+      "rot": [
+       15,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.07,
+       -0.02
+      ],
+      "mat": "iron"
+     }
+    ]
+   }
+  },
+  {
+   "id": "semi_pistol",
+   "title": "Полуавтоматический пистолет",
+   "tags": [
+    "пистолет",
+    "полуавтомат",
+    "глок",
+    "p250",
+    "pistol",
+    "semi-automatic pistol",
+    "handgun",
+    "glock",
+    "gun",
+    "weapon",
+    "оружие",
+    "rust"
+   ],
+   "prompt": "Modern semi-automatic pistol lying along Z, standing on its grip: black slide with rear serrations and sights, polymer frame with accessory rail, angled grip with magazine base, trigger with guard, muzzle hole",
+   "ap1": {
+    "ap1": 1,
+    "title": "Полуавтоматический пистолет",
+    "materials": {
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "polymer": {
+      "color": "#1d1e20",
+      "rough": 0.6
+     },
+     "ash": {
+      "color": "#2a2624",
+      "rough": 1
+     }
+    },
+    "parts": [
+     {
+      "name": "slide",
+      "type": "box",
+      "size": [
+       0.028,
+       0.032,
+       0.19
+      ],
+      "pos": [
+       0,
+       0.125,
+       0
+      ],
+      "mat": "iron_dark",
+      "bevel": 0.003
+     },
+     {
+      "name": "serration",
+      "type": "box",
+      "size": [
+       0.029,
+       0.02,
+       0.003
+      ],
+      "pos": [
+       0,
+       0.125,
+       -0.08
+      ],
+      "array": {
+       "count": 6,
+       "offset": [
+        0,
+        0,
+        0.008
+       ]
+      },
+      "mat": "iron"
+     },
+     {
+      "name": "muzzle",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.006,
+      "h": 0.004,
+      "seg": 10,
+      "pos": [
+       0,
+       0.128,
+       0.095
+      ],
+      "mat": "ash"
+     },
+     {
+      "name": "rear_sight",
+      "type": "box",
+      "size": [
+       0.02,
+       0.008,
+       0.008
+      ],
+      "pos": [
+       0,
+       0.145,
+       -0.085
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "front_sight",
+      "type": "box",
+      "size": [
+       0.004,
+       0.008,
+       0.006
+      ],
+      "pos": [
+       0,
+       0.145,
+       0.085
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "frame",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.026,
+      "mat": "polymer",
+      "shape": [
+       [
+        -0.09,
+        0.11
+       ],
+       [
+        0.09,
+        0.11
+       ],
+       [
+        0.09,
+        0.095
+       ],
+       [
+        0.03,
+        0.09
+       ],
+       [
+        -0.04,
+        0.09
+       ],
+       [
+        -0.09,
+        0.1
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "rail",
+      "type": "box",
+      "size": [
+       0.02,
+       0.006,
+       0.04
+      ],
+      "pos": [
+       0,
+       0.088,
+       0.06
+      ],
+      "mat": "polymer"
+     },
+     {
+      "name": "grip",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.03,
+      "mat": "polymer",
+      "bevel": 0.003,
+      "shape": [
+       [
+        -0.09,
+        0.1
+       ],
+       [
+        -0.045,
+        0.1
+       ],
+       [
+        -0.055,
+        0.0
+       ],
+       [
+        -0.1,
+        0.0
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "magazine_base",
+      "type": "box",
+      "size": [
+       0.032,
+       0.008,
+       0.048
+      ],
+      "pos": [
+       0,
+       0.004,
+       -0.0775
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "trigger_guard",
+      "type": "torus",
+      "axis": "x",
+      "R": 0.022,
+      "r": 0.003,
+      "arc": 180,
+      "seg": 10,
+      "tseg": 4,
+      "pos": [
+       0,
+       0.09,
+       -0.012
+      ],
+      "mat": "polymer"
+     },
+     {
+      "name": "trigger",
+      "type": "box",
+      "size": [
+       0.005,
+       0.02,
+       0.006
+      ],
+      "rot": [
+       15,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.082,
+       -0.012
+      ],
+      "mat": "iron_dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "crossbow",
+   "title": "Арбалет",
+   "tags": [
+    "арбалет",
+    "самострел",
+    "crossbow",
+    "bow",
+    "weapon",
+    "оружие",
+    "rust"
+   ],
+   "prompt": "Wooden crossbow lying along Z: long stock with shoulder end, pistol grip, curved tapered limbs mounted at the front with an iron bracket, taut string pulled back to the latch, loaded bolt with iron tip and fletching, trigger",
+   "ap1": {
+    "ap1": 1,
+    "title": "Арбалет",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     },
+     "wood_light": {
+      "color": "#9a7148",
+      "rough": 0.8
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "rope": {
+      "color": "#a8905e",
+      "rough": 0.95
+     },
+     "feather": {
+      "color": "#c23b2a",
+      "rough": 0.9
+     }
+    },
+    "parts": [
+     {
+      "name": "stock",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.04,
+      "mat": "wood",
+      "bevel": 0.004,
+      "shape": [
+       [
+        -0.35,
+        0.06
+       ],
+       [
+        -0.18,
+        0.1
+       ],
+       [
+        0.0,
+        0.13
+       ],
+       [
+        0.35,
+        0.14
+       ],
+       [
+        0.35,
+        0.17
+       ],
+       [
+        0.0,
+        0.17
+       ],
+       [
+        -0.35,
+        0.15
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "grip",
+      "type": "extrude",
+      "axis": "x",
+      "depth": 0.03,
+      "mat": "wood",
+      "bevel": 0.003,
+      "shape": [
+       [
+        -0.12,
+        0.11
+       ],
+       [
+        -0.07,
+        0.12
+       ],
+       [
+        -0.085,
+        0.03
+       ],
+       [
+        -0.12,
+        0.0
+       ],
+       [
+        -0.15,
+        0.01
+       ],
+       [
+        -0.13,
+        0.06
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "limb",
+      "type": "tube",
+      "points": [
+       [
+        0,
+        0.165,
+        0.36
+       ],
+       [
+        0.16,
+        0.165,
+        0.34
+       ],
+       [
+        0.32,
+        0.165,
+        0.28
+       ]
+      ],
+      "r": 0.014,
+      "r_end": 0.006,
+      "seg": 8,
+      "mirror": "x",
+      "mat": "wood_dark",
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "limb_bracket",
+      "type": "box",
+      "size": [
+       0.05,
+       0.04,
+       0.04
+      ],
+      "pos": [
+       0,
+       0.155,
+       0.34
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "string",
+      "type": "tube",
+      "points": [
+       [
+        0.32,
+        0.165,
+        0.28
+       ],
+       [
+        0,
+        0.165,
+        0.02
+       ]
+      ],
+      "curve": false,
+      "r": 0.002,
+      "seg": 4,
+      "mirror": "x",
+      "mat": "rope",
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "latch",
+      "type": "box",
+      "size": [
+       0.03,
+       0.02,
+       0.03
+      ],
+      "pos": [
+       0,
+       0.175,
+       0.02
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "bolt",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.005,
+      "h": 0.34,
+      "seg": 8,
+      "pos": [
+       0,
+       0.18,
+       0.19
+      ],
+      "mat": "wood_light"
+     },
+     {
+      "name": "bolt_tip",
+      "type": "cone",
+      "axis": "z",
+      "r": 0.009,
+      "h": 0.04,
+      "seg": 8,
+      "pos": [
+       0,
+       0.18,
+       0.38
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "fletching",
+      "type": "box",
+      "size": [
+       0.002,
+       0.016,
+       0.04
+      ],
+      "pos": [
+       0,
+       0.19,
+       0.05
+      ],
+      "mat": "feather"
+     },
+     {
+      "name": "trigger",
+      "type": "box",
+      "size": [
+       0.006,
+       0.03,
+       0.008
+      ],
+      "rot": [
+       15,
+       0,
+       0
+      ],
+      "pos": [
+       0,
+       0.095,
+       -0.04
+      ],
+      "mat": "iron_dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bow",
+   "title": "Охотничий лук",
+   "tags": [
+    "лук",
+    "охотничий",
+    "стрела",
+    "bow",
+    "hunting bow",
+    "longbow",
+    "arrow",
+    "weapon",
+    "оружие",
+    "rust"
+   ],
+   "prompt": "Wooden hunting bow standing vertically: two curved tapered limbs, leather-wrapped grip, straight string behind, an arrow nocked on the string with iron head and red fletching",
+   "ap1": {
+    "ap1": 1,
+    "title": "Охотничий лук",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_light": {
+      "color": "#9a7148",
+      "rough": 0.8
+     },
+     "leather": {
+      "color": "#3b2618",
+      "rough": 0.7
+     },
+     "rope": {
+      "color": "#a8905e",
+      "rough": 0.95
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "feather": {
+      "color": "#c23b2a",
+      "rough": 0.9
+     }
+    },
+    "parts": [
+     {
+      "name": "limb_upper",
+      "type": "tube",
+      "points": [
+       [
+        0,
+        0.75,
+        0
+       ],
+       [
+        0,
+        1.0,
+        -0.02
+       ],
+       [
+        0,
+        1.25,
+        -0.07
+       ],
+       [
+        0,
+        1.48,
+        -0.15
+       ]
+      ],
+      "r": 0.016,
+      "r_end": 0.006,
+      "seg": 8,
+      "mat": "wood",
+      "pos": [
+       0,
+       -0.018,
+       0
+      ]
+     },
+     {
+      "name": "limb_lower",
+      "type": "tube",
+      "points": [
+       [
+        0,
+        0.75,
+        0
+       ],
+       [
+        0,
+        0.5,
+        -0.02
+       ],
+       [
+        0,
+        0.25,
+        -0.07
+       ],
+       [
+        0,
+        0.02,
+        -0.15
+       ]
+      ],
+      "r": 0.016,
+      "r_end": 0.006,
+      "seg": 8,
+      "mat": "wood",
+      "pos": [
+       0,
+       -0.018,
+       0
+      ]
+     },
+     {
+      "name": "grip",
+      "type": "cylinder",
+      "r": 0.022,
+      "h": 0.14,
+      "seg": 10,
+      "scale": [
+       1,
+       1,
+       1.2
+      ],
+      "pos": [
+       0,
+       0.732,
+       0
+      ],
+      "mat": "leather"
+     },
+     {
+      "name": "string",
+      "type": "tube",
+      "points": [
+       [
+        0,
+        1.48,
+        -0.15
+       ],
+       [
+        0,
+        0.02,
+        -0.15
+       ]
+      ],
+      "curve": false,
+      "r": 0.0018,
+      "seg": 4,
+      "mat": "rope",
+      "pos": [
+       0,
+       -0.018,
+       0
+      ]
+     },
+     {
+      "name": "arrow",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.004,
+      "h": 0.75,
+      "seg": 6,
+      "pos": [
+       0.012,
+       0.782,
+       0.2
+      ],
+      "mat": "wood_light"
+     },
+     {
+      "name": "arrow_head",
+      "type": "cone",
+      "axis": "z",
+      "r": 0.008,
+      "h": 0.045,
+      "seg": 6,
+      "pos": [
+       0.012,
+       0.782,
+       0.597
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "fletching",
+      "type": "box",
+      "size": [
+       0.002,
+       0.018,
+       0.06
+      ],
+      "pos": [
+       0.012,
+       0.792,
+       -0.12
+      ],
+      "mat": "feather"
+     },
+     {
+      "name": "fletching_side",
+      "type": "box",
+      "size": [
+       0.018,
+       0.002,
+       0.06
+      ],
+      "pos": [
+       0.012,
+       0.782,
+       -0.12
+      ],
+      "mat": "feather"
+     }
+    ]
+   }
+  },
+  {
+   "id": "machete",
+   "title": "Мачете",
+   "tags": [
+    "мачете",
+    "нож",
+    "тесак",
+    "клинок",
+    "machete",
+    "knife",
+    "blade",
+    "melee",
+    "weapon",
+    "оружие",
+    "rust"
+   ],
+   "prompt": "Machete standing upright, handle down: wooden handle with three rivets and iron end cap, small guard, long wide steel blade with curved belly and pointed tip",
+   "ap1": {
+    "ap1": 1,
+    "title": "Мачете",
+    "materials": {
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "steel": {
+      "color": "#a9adb2",
+      "metal": 0.95,
+      "rough": 0.25
+     }
+    },
+    "parts": [
+     {
+      "name": "end_cap",
+      "type": "box",
+      "size": [
+       0.034,
+       0.012,
+       0.028
+      ],
+      "pos": [
+       0,
+       0.006,
+       0
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "handle",
+      "type": "box",
+      "size": [
+       0.03,
+       0.13,
+       0.024
+      ],
+      "pos": [
+       0,
+       0.07,
+       0
+      ],
+      "mat": "wood_dark",
+      "bevel": 0.004
+     },
+     {
+      "name": "rivet",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.004,
+      "h": 0.026,
+      "seg": 8,
+      "pos": [
+       0,
+       0.035,
+       0
+      ],
+      "array": {
+       "count": 3,
+       "offset": [
+        0,
+        0.035,
+        0
+       ]
+      },
+      "mat": "iron"
+     },
+     {
+      "name": "guard",
+      "type": "box",
+      "size": [
+       0.06,
+       0.012,
+       0.03
+      ],
+      "pos": [
+       0,
+       0.141,
+       0
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "blade",
+      "type": "extrude",
+      "depth": 0.004,
+      "mat": "steel",
+      "shape": [
+       [
+        -0.02,
+        0.145
+       ],
+       [
+        0.022,
+        0.145
+       ],
+       [
+        0.03,
+        0.35
+       ],
+       [
+        0.045,
+        0.52
+       ],
+       [
+        0.03,
+        0.6
+       ],
+       [
+        0.0,
+        0.625
+       ],
+       [
+        -0.02,
+        0.58
+       ],
+       [
+        -0.022,
+        0.3
+       ]
+      ],
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "hammer",
+   "title": "Молоток",
+   "tags": [
+    "молоток",
+    "молот",
+    "гвоздодер",
+    "инструмент",
+    "hammer",
+    "claw hammer",
+    "tool",
+    "rust"
+   ],
+   "prompt": "Claw hammer standing upright: wooden handle with rubber grip, iron head with round striking face on one side and split curved claw on the other",
+   "ap1": {
+    "ap1": 1,
+    "title": "Молоток",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "rubber": {
+      "color": "#161616",
+      "rough": 0.9
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "steel": {
+      "color": "#a9adb2",
+      "metal": 0.95,
+      "rough": 0.25
+     }
+    },
+    "parts": [
+     {
+      "name": "handle",
+      "type": "cylinder",
+      "r_bottom": 0.016,
+      "r_top": 0.014,
+      "h": 0.3,
+      "seg": 10,
+      "pos": [
+       0,
+       0.15,
+       0
+      ],
+      "mat": "wood"
+     },
+     {
+      "name": "grip",
+      "type": "cylinder",
+      "r": 0.019,
+      "h": 0.11,
+      "seg": 10,
+      "pos": [
+       0,
+       0.06,
+       0
+      ],
+      "mat": "rubber"
+     },
+     {
+      "name": "head",
+      "type": "box",
+      "size": [
+       0.04,
+       0.035,
+       0.035
+      ],
+      "pos": [
+       0,
+       0.31,
+       0
+      ],
+      "mat": "iron",
+      "bevel": 0.003
+     },
+     {
+      "name": "neck",
+      "type": "cylinder",
+      "axis": "x",
+      "r": 0.016,
+      "h": 0.045,
+      "seg": 12,
+      "pos": [
+       0.04,
+       0.31,
+       0
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "face",
+      "type": "cylinder",
+      "axis": "x",
+      "r": 0.018,
+      "h": 0.012,
+      "seg": 12,
+      "pos": [
+       0.065,
+       0.31,
+       0
+      ],
+      "mat": "steel"
+     },
+     {
+      "name": "claw",
+      "type": "tube",
+      "points": [
+       [
+        -0.02,
+        0.315,
+        0.006
+       ],
+       [
+        -0.06,
+        0.31,
+        0.007
+       ],
+       [
+        -0.095,
+        0.29,
+        0.008
+       ]
+      ],
+      "r": 0.009,
+      "r_end": 0.003,
+      "seg": 6,
+      "mirror": "z",
+      "mat": "iron",
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "furnace",
+   "title": "Печь",
+   "tags": [
+    "печь",
+    "печка",
+    "плавильня",
+    "горн",
+    "каменная",
+    "камин",
+    "furnace",
+    "smelter",
+    "oven",
+    "rust"
+   ],
+   "prompt": "Rust-style stone furnace: rounded tapered body of rough stone, stone rings, iron door frame with glowing fire behind bars, rusty chimney pipe with cap on top",
+   "ap1": {
+    "ap1": 1,
+    "title": "Печь",
+    "materials": {
+     "stone": {
+      "color": "#77746d",
+      "rough": 0.95
+     },
+     "stone_dark": {
+      "color": "#5b5953",
+      "rough": 0.95
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "rust": {
+      "color": "#6e4630",
+      "metal": 0.6,
+      "rough": 0.75
+     },
+     "fire": {
+      "color": "#ff8a2a",
+      "emissive": "#ff6a00",
+      "rough": 1
+     }
+    },
+    "parts": [
+     {
+      "name": "body",
+      "type": "lathe",
+      "profile": [
+       [
+        0,
+        0
+       ],
+       [
+        0.5,
+        0
+       ],
+       [
+        0.52,
+        0.15
+       ],
+       [
+        0.48,
+        0.55
+       ],
+       [
+        0.38,
+        0.85
+       ],
+       [
+        0.22,
+        1.0
+       ],
+       [
+        0,
+        1.02
+       ]
+      ],
+      "seg": 10,
+      "flat": true,
+      "mat": "stone",
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "stone_ring",
+      "type": "torus",
+      "R": 0.5,
+      "r": 0.035,
+      "seg": 10,
+      "tseg": 5,
+      "flat": true,
+      "pos": [
+       0,
+       0.12,
+       0
+      ],
+      "mat": "stone_dark"
+     },
+     {
+      "name": "stone_ring_top",
+      "type": "torus",
+      "R": 0.45,
+      "r": 0.03,
+      "seg": 10,
+      "tseg": 5,
+      "flat": true,
+      "pos": [
+       0,
+       0.62,
+       0
+      ],
+      "mat": "stone_dark"
+     },
+     {
+      "name": "door_frame",
+      "type": "box",
+      "size": [
+       0.32,
+       0.28,
+       0.06
+      ],
+      "pos": [
+       0,
+       0.32,
+       0.47
+      ],
+      "mat": "iron_dark",
+      "bevel": 0.006
+     },
+     {
+      "name": "fire",
+      "type": "box",
+      "size": [
+       0.24,
+       0.18,
+       0.02
+      ],
+      "pos": [
+       0,
+       0.31,
+       0.497
+      ],
+      "mat": "fire"
+     },
+     {
+      "name": "door_bar",
+      "type": "box",
+      "size": [
+       0.012,
+       0.18,
+       0.012
+      ],
+      "pos": [
+       -0.08,
+       0.31,
+       0.505
+      ],
+      "array": {
+       "count": 5,
+       "offset": [
+        0.04,
+        0,
+        0
+       ]
+      },
+      "mat": "iron"
+     },
+     {
+      "name": "chimney",
+      "type": "cylinder",
+      "r": 0.08,
+      "h": 0.45,
+      "seg": 12,
+      "pos": [
+       0,
+       1.2,
+       0
+      ],
+      "mat": "rust"
+     },
+     {
+      "name": "chimney_cap",
+      "type": "cone",
+      "r": 0.13,
+      "h": 0.08,
+      "seg": 12,
+      "pos": [
+       0,
+       1.46,
+       0
+      ],
+      "mat": "iron_dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "workbench",
+   "title": "Верстак",
+   "tags": [
+    "верстак",
+    "стол",
+    "мастерская",
+    "workbench",
+    "work bench",
+    "crafting table",
+    "furniture",
+    "rust"
+   ],
+   "prompt": "Wooden workbench: thick plank top, four square legs, lower shelf, front rails, iron vise with screw and handle on the front corner, a hand saw lying on top",
+   "ap1": {
+    "ap1": 1,
+    "title": "Верстак",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_light": {
+      "color": "#9a7148",
+      "rough": 0.8
+     },
+     "wood_dark": {
+      "color": "#4e3420",
+      "rough": 0.9
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "steel": {
+      "color": "#a9adb2",
+      "metal": 0.95,
+      "rough": 0.25
+     }
+    },
+    "parts": [
+     {
+      "name": "top",
+      "type": "box",
+      "size": [
+       1.6,
+       0.08,
+       0.7
+      ],
+      "pos": [
+       0,
+       0.86,
+       0
+      ],
+      "mat": "wood_light",
+      "bevel": 0.008
+     },
+     {
+      "name": "leg",
+      "type": "box",
+      "size": [
+       0.1,
+       0.82,
+       0.1
+      ],
+      "pos": [
+       0.7,
+       0.41,
+       0.27
+      ],
+      "mirror": "xz",
+      "mat": "wood",
+      "bevel": 0.006
+     },
+     {
+      "name": "shelf",
+      "type": "box",
+      "size": [
+       1.45,
+       0.04,
+       0.55
+      ],
+      "pos": [
+       0,
+       0.25,
+       0
+      ],
+      "mat": "wood"
+     },
+     {
+      "name": "rail",
+      "type": "box",
+      "size": [
+       1.4,
+       0.1,
+       0.04
+      ],
+      "pos": [
+       0,
+       0.77,
+       0.31
+      ],
+      "mirror": "z",
+      "mat": "wood_dark"
+     },
+     {
+      "name": "vise_jaw",
+      "type": "box",
+      "size": [
+       0.2,
+       0.12,
+       0.06
+      ],
+      "pos": [
+       0.55,
+       0.86,
+       0.38
+      ],
+      "mat": "iron_dark",
+      "bevel": 0.005
+     },
+     {
+      "name": "vise_screw",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.012,
+      "h": 0.12,
+      "seg": 8,
+      "pos": [
+       0.55,
+       0.84,
+       0.46
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "vise_handle",
+      "type": "cylinder",
+      "axis": "x",
+      "r": 0.006,
+      "h": 0.16,
+      "seg": 8,
+      "pos": [
+       0.55,
+       0.84,
+       0.52
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "saw_blade",
+      "type": "extrude",
+      "axis": "y",
+      "depth": 0.003,
+      "pos": [
+       -0.3,
+       0.9015,
+       0
+      ],
+      "mat": "steel",
+      "shape": [
+       [
+        -0.3,
+        -0.05
+       ],
+       [
+        0.1,
+        -0.06
+       ],
+       [
+        0.1,
+        0.02
+       ],
+       [
+        -0.3,
+        0.0
+       ]
+      ]
+     },
+     {
+      "name": "saw_handle",
+      "type": "box",
+      "size": [
+       0.12,
+       0.025,
+       0.08
+      ],
+      "pos": [
+       -0.14,
+       0.913,
+       -0.02
+      ],
+      "mat": "wood_dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "sleeping_bag",
+   "title": "Спальник",
+   "tags": [
+    "спальник",
+    "спальный мешок",
+    "кровать",
+    "лежанка",
+    "sleeping bag",
+    "bedroll",
+    "bed",
+    "camp",
+    "rust"
+   ],
+   "prompt": "Sleeping bag lying flat on the ground: long padded olive bag with quilted stitch lines, zipper along the side, small cloth pillow at the head",
+   "ap1": {
+    "ap1": 1,
+    "title": "Спальник",
+    "materials": {
+     "bag": {
+      "color": "#4f5a3a",
+      "rough": 0.95
+     },
+     "bag_dark": {
+      "color": "#353d27",
+      "rough": 0.95
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     },
+     "cloth_light": {
+      "color": "#b9ad92",
+      "rough": 0.95
+     }
+    },
+    "parts": [
+     {
+      "name": "bag",
+      "type": "capsule",
+      "axis": "z",
+      "r": 0.36,
+      "h": 2.0,
+      "seg": 16,
+      "scale": [
+       1,
+       0.2,
+       1
+      ],
+      "pos": [
+       0,
+       0.072,
+       0
+      ],
+      "mat": "bag"
+     },
+     {
+      "name": "stitch",
+      "type": "box",
+      "size": [
+       0.66,
+       0.012,
+       0.012
+      ],
+      "pos": [
+       0,
+       0.143,
+       -0.6
+      ],
+      "array": {
+       "count": 7,
+       "offset": [
+        0,
+        0,
+        0.2
+       ]
+      },
+      "mat": "bag_dark"
+     },
+     {
+      "name": "zipper",
+      "type": "tube",
+      "points": [
+       [
+        0.355,
+        0.07,
+        -0.6
+       ],
+       [
+        0.355,
+        0.07,
+        0.7
+       ]
+      ],
+      "curve": false,
+      "r": 0.008,
+      "seg": 6,
+      "mat": "iron_dark",
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "pillow",
+      "type": "capsule",
+      "axis": "x",
+      "r": 0.09,
+      "h": 0.55,
+      "seg": 10,
+      "scale": [
+       1,
+       0.6,
+       1.3
+      ],
+      "pos": [
+       0,
+       0.12,
+       -0.78
+      ],
+      "mat": "cloth_light"
+     }
+    ]
+   }
+  },
+  {
+   "id": "stone_wall",
+   "title": "Каменная стена",
+   "tags": [
+    "стена",
+    "камень",
+    "каменная",
+    "кладка",
+    "постройка",
+    "stone wall",
+    "wall",
+    "brick",
+    "building",
+    "rust"
+   ],
+   "prompt": "Stone wall section 3x3 m for a base: six rows of large stone blocks laid in running bond with half blocks at the ends, dark mortar behind, stone cap on top",
+   "ap1": {
+    "ap1": 1,
+    "title": "Каменная стена",
+    "materials": {
+     "stone": {
+      "color": "#77746d",
+      "rough": 0.95
+     },
+     "stone_dark": {
+      "color": "#5b5953",
+      "rough": 0.95
+     }
+    },
+    "parts": [
+     {
+      "name": "mortar",
+      "type": "box",
+      "size": [
+       2.96,
+       2.96,
+       0.26
+      ],
+      "pos": [
+       0,
+       1.48,
+       0
+      ],
+      "mat": "stone_dark"
+     },
+     {
+      "name": "block_row1",
+      "type": "box",
+      "size": [
+       0.58,
+       0.47,
+       0.3
+      ],
+      "pos": [
+       -1.2,
+       0.245,
+       0
+      ],
+      "array": {
+       "count": 5,
+       "offset": [
+        0.6,
+        0,
+        0
+       ]
+      },
+      "flat": true,
+      "mat": "stone",
+      "bevel": 0.02
+     },
+     {
+      "name": "block_row2",
+      "type": "box",
+      "size": [
+       0.58,
+       0.47,
+       0.3
+      ],
+      "pos": [
+       -0.9,
+       0.745,
+       0
+      ],
+      "array": {
+       "count": 4,
+       "offset": [
+        0.6,
+        0,
+        0
+       ]
+      },
+      "flat": true,
+      "mat": "stone",
+      "bevel": 0.02
+     },
+     {
+      "name": "block_row3",
+      "type": "box",
+      "size": [
+       0.58,
+       0.47,
+       0.3
+      ],
+      "pos": [
+       -1.2,
+       1.245,
+       0
+      ],
+      "array": {
+       "count": 5,
+       "offset": [
+        0.6,
+        0,
+        0
+       ]
+      },
+      "flat": true,
+      "mat": "stone",
+      "bevel": 0.02
+     },
+     {
+      "name": "block_row4",
+      "type": "box",
+      "size": [
+       0.58,
+       0.47,
+       0.3
+      ],
+      "pos": [
+       -0.9,
+       1.745,
+       0
+      ],
+      "array": {
+       "count": 4,
+       "offset": [
+        0.6,
+        0,
+        0
+       ]
+      },
+      "flat": true,
+      "mat": "stone",
+      "bevel": 0.02
+     },
+     {
+      "name": "block_row5",
+      "type": "box",
+      "size": [
+       0.58,
+       0.47,
+       0.3
+      ],
+      "pos": [
+       -1.2,
+       2.245,
+       0
+      ],
+      "array": {
+       "count": 5,
+       "offset": [
+        0.6,
+        0,
+        0
+       ]
+      },
+      "flat": true,
+      "mat": "stone",
+      "bevel": 0.02
+     },
+     {
+      "name": "block_row6",
+      "type": "box",
+      "size": [
+       0.58,
+       0.47,
+       0.3
+      ],
+      "pos": [
+       -0.9,
+       2.745,
+       0
+      ],
+      "array": {
+       "count": 4,
+       "offset": [
+        0.6,
+        0,
+        0
+       ]
+      },
+      "flat": true,
+      "mat": "stone",
+      "bevel": 0.02
+     },
+     {
+      "name": "half_block",
+      "type": "box",
+      "size": [
+       0.28,
+       0.47,
+       0.3
+      ],
+      "pos": [
+       1.35,
+       0.745,
+       0
+      ],
+      "array": {
+       "count": 3,
+       "offset": [
+        0,
+        1.0,
+        0
+       ]
+      },
+      "mirror": "x",
+      "flat": true,
+      "mat": "stone",
+      "bevel": 0.02
+     },
+     {
+      "name": "cap",
+      "type": "box",
+      "size": [
+       3.0,
+       0.08,
+       0.34
+      ],
+      "pos": [
+       0,
+       3.0,
+       0
+      ],
+      "mat": "stone_dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "sheet_door",
+   "title": "Железная дверь",
+   "tags": [
+    "дверь",
+    "железная",
+    "металлическая",
+    "door",
+    "sheet metal door",
+    "metal door",
+    "building",
+    "rust"
+   ],
+   "prompt": "Rust-style sheet metal door 1x2.1 m: rusty base sheet, two crooked metal patches, rows of rivets along the edges, horizontal reinforcement bar with bolts, bent pipe handle, hinges",
+   "ap1": {
+    "ap1": 1,
+    "title": "Железная дверь",
+    "materials": {
+     "rust": {
+      "color": "#6e4630",
+      "metal": 0.6,
+      "rough": 0.75
+     },
+     "iron": {
+      "color": "#55585c",
+      "metal": 0.85,
+      "rough": 0.45
+     },
+     "iron_dark": {
+      "color": "#2f3134",
+      "metal": 0.8,
+      "rough": 0.55
+     }
+    },
+    "parts": [
+     {
+      "name": "sheet",
+      "type": "box",
+      "size": [
+       1.0,
+       2.1,
+       0.04
+      ],
+      "pos": [
+       0,
+       1.05,
+       0
+      ],
+      "mat": "rust",
+      "bevel": 0.004
+     },
+     {
+      "name": "patch_top",
+      "type": "box",
+      "size": [
+       0.55,
+       0.7,
+       0.012
+      ],
+      "rot": [
+       0,
+       0,
+       4
+      ],
+      "pos": [
+       -0.15,
+       1.55,
+       0.024
+      ],
+      "mat": "iron"
+     },
+     {
+      "name": "patch_bottom",
+      "type": "box",
+      "size": [
+       0.6,
+       0.5,
+       0.012
+      ],
+      "rot": [
+       0,
+       0,
+       -3
+      ],
+      "pos": [
+       0.12,
+       0.55,
+       0.024
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "rivet",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.012,
+      "h": 0.012,
+      "seg": 8,
+      "pos": [
+       -0.45,
+       0.12,
+       0.026
+      ],
+      "array": {
+       "count": 8,
+       "offset": [
+        0,
+        0.27,
+        0
+       ]
+      },
+      "mirror": "x",
+      "mat": "iron"
+     },
+     {
+      "name": "bar",
+      "type": "box",
+      "size": [
+       0.96,
+       0.08,
+       0.03
+      ],
+      "pos": [
+       0,
+       1.05,
+       0.035
+      ],
+      "mat": "iron_dark"
+     },
+     {
+      "name": "bar_bolt",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.01,
+      "h": 0.01,
+      "seg": 8,
+      "pos": [
+       -0.4,
+       1.05,
+       0.052
+      ],
+      "array": {
+       "count": 5,
+       "offset": [
+        0.2,
+        0,
+        0
+       ]
+      },
+      "mat": "iron"
+     },
+     {
+      "name": "handle",
+      "type": "tube",
+      "points": [
+       [
+        0.36,
+        0.95,
+        0.03
+       ],
+       [
+        0.38,
+        0.95,
+        0.08
+       ],
+       [
+        0.38,
+        1.15,
+        0.08
+       ],
+       [
+        0.36,
+        1.15,
+        0.03
+       ]
+      ],
+      "curve": false,
+      "r": 0.01,
+      "seg": 8,
+      "mat": "iron",
+      "pos": [
+       0,
+       0.0,
+       0
+      ]
+     },
+     {
+      "name": "hinge",
+      "type": "box",
+      "size": [
+       0.12,
+       0.16,
+       0.03
+      ],
+      "pos": [
+       -0.48,
+       0.3,
+       0.01
+      ],
+      "array": {
+       "count": 2,
+       "offset": [
+        0,
+        1.5,
+        0
+       ]
+      },
+      "mat": "iron_dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ladder",
+   "title": "Деревянная лестница",
+   "tags": [
+    "лестница",
+    "стремянка",
+    "ladder",
+    "wooden ladder",
+    "building",
+    "rust"
+   ],
+   "prompt": "Wooden ladder 3 m tall: two side rails, ten round rungs lashed to the rails with rope",
+   "ap1": {
+    "ap1": 1,
+    "title": "Деревянная лестница",
+    "materials": {
+     "wood": {
+      "color": "#7a5534",
+      "rough": 0.85
+     },
+     "wood_light": {
+      "color": "#9a7148",
+      "rough": 0.8
+     },
+     "rope": {
+      "color": "#a8905e",
+      "rough": 0.95
+     }
+    },
+    "parts": [
+     {
+      "name": "rail",
+      "type": "box",
+      "size": [
+       0.06,
+       3.0,
+       0.05
+      ],
+      "pos": [
+       0.22,
+       1.5,
+       0
+      ],
+      "mirror": "x",
+      "mat": "wood"
+     },
+     {
+      "name": "rung",
+      "type": "cylinder",
+      "axis": "x",
+      "r": 0.022,
+      "h": 0.5,
+      "seg": 8,
+      "pos": [
+       0,
+       0.25,
+       0
+      ],
+      "array": {
+       "count": 10,
+       "offset": [
+        0,
+        0.28,
+        0
+       ]
+      },
+      "mat": "wood_light"
+     },
+     {
+      "name": "lashing",
+      "type": "torus",
+      "axis": "x",
+      "R": 0.035,
+      "r": 0.006,
+      "seg": 10,
+      "tseg": 4,
+      "pos": [
+       0.22,
+       0.25,
+       0
+      ],
+      "array": {
+       "count": 10,
+       "offset": [
+        0,
+        0.28,
+        0
+       ]
+      },
+      "mirror": "x",
+      "mat": "rope"
+     }
+    ]
+   }
+  },
+  {
+   "id": "humanoid",
+   "title": "Человек",
+   "tags": [
+    "человек",
+    "персонаж",
+    "мужчина",
+    "игрок",
+    "ноги",
+    "тело",
+    "люди",
+    "солдат",
+    "зомби",
+    "нпс",
+    "npc",
+    "human",
+    "man",
+    "character",
+    "player",
+    "person",
+    "body",
+    "legs"
+   ],
+   "prompt": "Simple low-poly man 1.8 m tall standing in a relaxed pose facing +Z: shoes, legs, hips with belt, torso in a blue shirt, arms slightly away from the body, hands, neck, head with hair, eyes and nose",
+   "ap1": {
+    "ap1": 1,
+    "title": "Человек",
+    "materials": {
+     "leather": {
+      "color": "#3b2618",
+      "rough": 0.7
+     },
+     "pants": {
+      "color": "#3b3f45",
+      "rough": 0.9
+     },
+     "shirt": {
+      "color": "#3f5f7a",
+      "rough": 0.9
+     },
+     "skin": {
+      "color": "#d9a37e",
+      "rough": 0.7
+     },
+     "hair": {
+      "color": "#3a2a1c",
+      "rough": 0.9
+     },
+     "eye": {
+      "color": "#1a1a1a",
+      "rough": 0.3
+     }
+    },
+    "parts": [
+     {
+      "name": "shoe",
+      "type": "box",
+      "size": [
+       0.11,
+       0.07,
+       0.26
+      ],
+      "pos": [
+       0.1,
+       0.035,
+       0.04
+      ],
+      "mirror": "x",
+      "mat": "leather",
+      "bevel": 0.015
+     },
+     {
+      "name": "leg_lower",
+      "type": "capsule",
+      "r": 0.06,
+      "h": 0.5,
+      "seg": 10,
+      "pos": [
+       0.1,
+       0.3,
+       0
+      ],
+      "mirror": "x",
+      "mat": "pants"
+     },
+     {
+      "name": "leg_upper",
+      "type": "capsule",
+      "r": 0.075,
+      "h": 0.5,
+      "seg": 10,
+      "pos": [
+       0.1,
+       0.73,
+       0
+      ],
+      "mirror": "x",
+      "mat": "pants"
+     },
+     {
+      "name": "hips",
+      "type": "box",
+      "size": [
+       0.34,
+       0.18,
+       0.2
+      ],
+      "pos": [
+       0,
+       0.98,
+       0
+      ],
+      "mat": "pants",
+      "bevel": 0.03
+     },
+     {
+      "name": "belt",
+      "type": "box",
+      "size": [
+       0.36,
+       0.05,
+       0.215
+      ],
+      "pos": [
+       0,
+       1.06,
+       0
+      ],
+      "mat": "leather"
+     },
+     {
+      "name": "torso",
+      "type": "box",
+      "size": [
+       0.4,
+       0.5,
+       0.22
+      ],
+      "pos": [
+       0,
+       1.3,
+       0
+      ],
+      "mat": "shirt",
+      "bevel": 0.04
+     },
+     {
+      "name": "arm_upper",
+      "type": "capsule",
+      "r": 0.055,
+      "h": 0.36,
+      "seg": 10,
+      "rot": [
+       0,
+       0,
+       8
+      ],
+      "pos": [
+       0.26,
+       1.38,
+       0
+      ],
+      "mirror": "x",
+      "mat": "shirt"
+     },
+     {
+      "name": "arm_lower",
+      "type": "capsule",
+      "r": 0.048,
+      "h": 0.34,
+      "seg": 10,
+      "rot": [
+       0,
+       0,
+       5
+      ],
+      "pos": [
+       0.295,
+       1.06,
+       0
+      ],
+      "mirror": "x",
+      "mat": "skin"
+     },
+     {
+      "name": "hand",
+      "type": "sphere",
+      "r": 0.05,
+      "seg": 10,
+      "scale": [
+       0.8,
+       1.2,
+       0.6
+      ],
+      "pos": [
+       0.305,
+       0.86,
+       0
+      ],
+      "mirror": "x",
+      "mat": "skin"
+     },
+     {
+      "name": "neck",
+      "type": "cylinder",
+      "r": 0.05,
+      "h": 0.1,
+      "seg": 10,
+      "pos": [
+       0,
+       1.58,
+       0
+      ],
+      "mat": "skin"
+     },
+     {
+      "name": "head",
+      "type": "sphere",
+      "r": 0.11,
+      "seg": 16,
+      "scale": [
+       0.9,
+       1.1,
+       1
+      ],
+      "pos": [
+       0,
+       1.73,
+       0
+      ],
+      "mat": "skin"
+     },
+     {
+      "name": "hair",
+      "type": "sphere",
+      "r": 0.115,
+      "seg": 16,
+      "scale": [
+       0.92,
+       0.7,
+       1.02
+      ],
+      "pos": [
+       0,
+       1.79,
+       -0.01
+      ],
+      "mat": "hair"
+     },
+     {
+      "name": "eye",
+      "type": "sphere",
+      "r": 0.012,
+      "seg": 6,
+      "pos": [
+       0.04,
+       1.75,
+       0.095
+      ],
+      "mirror": "x",
+      "mat": "eye"
+     },
+     {
+      "name": "nose",
+      "type": "box",
+      "size": [
+       0.025,
+       0.04,
+       0.03
+      ],
+      "pos": [
+       0,
+       1.72,
+       0.105
+      ],
+      "mat": "skin"
+     }
+    ]
+   }
+  },
+  {
+   "id": "smartphone",
+   "title": "Смартфон",
+   "tags": [
+    "телефон",
+    "смартфон",
+    "айфон",
+    "iphone",
+    "phone",
+    "smartphone",
+    "mobile",
+    "гаджет"
+   ],
+   "prompt": "Modern smartphone (iPhone style) standing upright facing +Z: rounded titanium body, black glass screen with pill-shaped camera cutout, square camera bump on the back with two lenses and flash, side buttons",
+   "ap1": {
+    "ap1": 1,
+    "title": "Смартфон",
+    "materials": {
+     "titanium": {
+      "color": "#8e8a84",
+      "metal": 0.9,
+      "rough": 0.35
+     },
+     "glass": {
+      "color": "#0b0c10",
+      "rough": 0.08
+     },
+     "eye": {
+      "color": "#1a1a1a",
+      "rough": 0.3
+     },
+     "lens": {
+      "color": "#1b2230",
+      "metal": 0.3,
+      "rough": 0.05
+     },
+     "cloth_light": {
+      "color": "#b9ad92",
+      "rough": 0.95
+     }
+    },
+    "parts": [
+     {
+      "name": "body",
+      "type": "extrude",
+      "shape": [
+       [
+        0.0358,
+        0.0628
+       ],
+       [
+        0.03496,
+        0.06701
+       ],
+       [
+        0.03258,
+        0.07058
+       ],
+       [
+        0.02901,
+        0.07296
+       ],
+       [
+        0.0248,
+        0.0738
+       ],
+       [
+        -0.0248,
+        0.0738
+       ],
+       [
+        -0.02901,
+        0.07296
+       ],
+       [
+        -0.03258,
+        0.07058
+       ],
+       [
+        -0.03496,
+        0.06701
+       ],
+       [
+        -0.0358,
+        0.0628
+       ],
+       [
+        -0.0358,
+        -0.0628
+       ],
+       [
+        -0.03496,
+        -0.06701
+       ],
+       [
+        -0.03258,
+        -0.07058
+       ],
+       [
+        -0.02901,
+        -0.07296
+       ],
+       [
+        -0.0248,
+        -0.0738
+       ],
+       [
+        0.0248,
+        -0.0738
+       ],
+       [
+        0.02901,
+        -0.07296
+       ],
+       [
+        0.03258,
+        -0.07058
+       ],
+       [
+        0.03496,
+        -0.06701
+       ],
+       [
+        0.0358,
+        -0.0628
+       ]
+      ],
+      "depth": 0.0078,
+      "pos": [
+       0,
+       0.0738,
+       0
+      ],
+      "mat": "titanium"
+     },
+     {
+      "name": "screen",
+      "type": "extrude",
+      "shape": [
+       [
+        0.034,
+        0.0625
+       ],
+       [
+        0.03328,
+        0.06614
+       ],
+       [
+        0.03122,
+        0.06922
+       ],
+       [
+        0.02814,
+        0.07128
+       ],
+       [
+        0.0245,
+        0.072
+       ],
+       [
+        -0.0245,
+        0.072
+       ],
+       [
+        -0.02814,
+        0.07128
+       ],
+       [
+        -0.03122,
+        0.06922
+       ],
+       [
+        -0.03328,
+        0.06614
+       ],
+       [
+        -0.034,
+        0.0625
+       ],
+       [
+        -0.034,
+        -0.0625
+       ],
+       [
+        -0.03328,
+        -0.06614
+       ],
+       [
+        -0.03122,
+        -0.06922
+       ],
+       [
+        -0.02814,
+        -0.07128
+       ],
+       [
+        -0.0245,
+        -0.072
+       ],
+       [
+        0.0245,
+        -0.072
+       ],
+       [
+        0.02814,
+        -0.07128
+       ],
+       [
+        0.03122,
+        -0.06922
+       ],
+       [
+        0.03328,
+        -0.06614
+       ],
+       [
+        0.034,
+        -0.0625
+       ]
+      ],
+      "depth": 0.0004,
+      "pos": [
+       0,
+       0.0738,
+       0.0041
+      ],
+      "mat": "glass"
+     },
+     {
+      "name": "island",
+      "type": "capsule",
+      "axis": "x",
+      "r": 0.0035,
+      "h": 0.02,
+      "seg": 8,
+      "scale": [
+       1,
+       1,
+       0.3
+      ],
+      "pos": [
+       0,
+       0.1395,
+       0.0044
+      ],
+      "mat": "eye"
+     },
+     {
+      "name": "camera_bump",
+      "type": "extrude",
+      "shape": [
+       [
+        0.015,
+        0.008
+       ],
+       [
+        0.01447,
+        0.01068
+       ],
+       [
+        0.01295,
+        0.01295
+       ],
+       [
+        0.01068,
+        0.01447
+       ],
+       [
+        0.008,
+        0.015
+       ],
+       [
+        -0.008,
+        0.015
+       ],
+       [
+        -0.01068,
+        0.01447
+       ],
+       [
+        -0.01295,
+        0.01295
+       ],
+       [
+        -0.01447,
+        0.01068
+       ],
+       [
+        -0.015,
+        0.008
+       ],
+       [
+        -0.015,
+        -0.008
+       ],
+       [
+        -0.01447,
+        -0.01068
+       ],
+       [
+        -0.01295,
+        -0.01295
+       ],
+       [
+        -0.01068,
+        -0.01447
+       ],
+       [
+        -0.008,
+        -0.015
+       ],
+       [
+        0.008,
+        -0.015
+       ],
+       [
+        0.01068,
+        -0.01447
+       ],
+       [
+        0.01295,
+        -0.01295
+       ],
+       [
+        0.01447,
+        -0.01068
+       ],
+       [
+        0.015,
+        -0.008
+       ]
+      ],
+      "depth": 0.0016,
+      "pos": [
+       0.0165,
+       0.127,
+       -0.0046
+      ],
+      "mat": "glass"
+     },
+     {
+      "name": "lens",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.0055,
+      "h": 0.002,
+      "seg": 16,
+      "pos": [
+       0.0105,
+       0.133,
+       -0.0058
+      ],
+      "array": {
+       "count": 2,
+       "offset": [
+        0.012,
+        -0.012,
+        0
+       ]
+      },
+      "mat": "lens"
+     },
+     {
+      "name": "flash",
+      "type": "cylinder",
+      "axis": "z",
+      "r": 0.0016,
+      "h": 0.001,
+      "seg": 8,
+      "pos": [
+       0.0225,
+       0.133,
+       -0.0055
+      ],
+      "mat": "cloth_light"
+     },
+     {
+      "name": "power_button",
+      "type": "box",
+      "size": [
+       0.0012,
+       0.016,
+       0.0035
+      ],
+      "pos": [
+       0.0362,
+       0.105,
+       0
+      ],
+      "mat": "titanium"
+     },
+     {
+      "name": "volume_button",
+      "type": "box",
+      "size": [
+       0.0012,
+       0.011,
+       0.0035
+      ],
+      "pos": [
+       -0.0362,
+       0.108,
+       0
+      ],
+      "array": {
+       "count": 2,
+       "offset": [
+        0,
+        -0.015,
+        0
+       ]
+      },
+      "mat": "titanium"
+     }
+    ]
+   }
+  },
+  {
+   "id": "moon",
+   "title": "Луна",
+   "tags": [
+    "луна",
+    "планета",
+    "спутник",
+    "шар",
+    "moon",
+    "planet",
+    "sphere",
+    "space",
+    "космос"
+   ],
+   "prompt": "The Moon: large grey sphere covered with round craters of different sizes, each crater has a raised rim and a darker flat floor",
+   "ap1": {
+    "ap1": 1,
+    "title": "Луна",
+    "materials": {
+     "moon": {
+      "color": "#bdbab3",
+      "rough": 1
+     },
+     "moon_dark": {
+      "color": "#8f8c86",
+      "rough": 1
+     }
+    },
+    "parts": [
+     {
+      "name": "moon",
+      "type": "sphere",
+      "r": 0.5,
+      "seg": 24,
+      "pos": [
+       0,
+       0.5,
+       0
+      ],
+      "mat": "moon"
+     },
+     {
+      "name": "crater_rim_1",
+      "type": "torus",
+      "R": 0.09,
+      "r": 0.0198,
+      "seg": 14,
+      "tseg": 5,
+      "rot": [
+       35,
+       0,
+       0
+      ],
+      "pos": [
+       -0.0,
+       0.9014,
+       0.2811
+      ],
+      "mat": "moon"
+     },
+     {
+      "name": "crater_floor_1",
+      "type": "sphere",
+      "r": 0.09,
+      "seg": 12,
+      "scale": [
+       1,
+       0.15,
+       1
+      ],
+      "rot": [
+       35,
+       0,
+       0
+      ],
+      "pos": [
+       -0.0,
+       0.8973,
+       0.2782
+      ],
+      "mat": "moon_dark"
+     },
+     {
+      "name": "crater_rim_2",
+      "type": "torus",
+      "R": 0.06,
+      "r": 0.0132,
+      "seg": 14,
+      "tseg": 5,
+      "rot": [
+       65,
+       0,
+       35
+      ],
+      "pos": [
+       -0.2811,
+       0.6696,
+       0.3638
+      ],
+      "mat": "moon"
+     },
+     {
+      "name": "crater_floor_2",
+      "type": "sphere",
+      "r": 0.06,
+      "seg": 12,
+      "scale": [
+       1,
+       0.15,
+       1
+      ],
+      "rot": [
+       65,
+       0,
+       35
+      ],
+      "pos": [
+       -0.2782,
+       0.6679,
+       0.3601
+      ],
+      "mat": "moon_dark"
+     },
+     {
+      "name": "crater_rim_3",
+      "type": "torus",
+      "R": 0.07,
+      "r": 0.0154,
+      "seg": 14,
+      "tseg": 5,
+      "rot": [
+       25,
+       0,
+       -50
+      ],
+      "pos": [
+       0.3754,
+       0.7855,
+       0.1331
+      ],
+      "mat": "moon"
+     },
+     {
+      "name": "crater_floor_3",
+      "type": "sphere",
+      "r": 0.07,
+      "seg": 12,
+      "scale": [
+       1,
+       0.15,
+       1
+      ],
+      "rot": [
+       25,
+       0,
+       -50
+      ],
+      "pos": [
+       0.3715,
+       0.7825,
+       0.1318
+      ],
+      "mat": "moon_dark"
+     },
+     {
+      "name": "crater_rim_4",
+      "type": "torus",
+      "R": 0.05,
+      "r": 0.011,
+      "seg": 14,
+      "tseg": 5,
+      "rot": [
+       80,
+       0,
+       -25
+      ],
+      "pos": [
+       0.2071,
+       0.5771,
+       0.4373
+      ],
+      "mat": "moon"
+     },
+     {
+      "name": "crater_floor_4",
+      "type": "sphere",
+      "r": 0.05,
+      "seg": 12,
+      "scale": [
+       1,
+       0.15,
+       1
+      ],
+      "rot": [
+       80,
+       0,
+       -25
+      ],
+      "pos": [
+       0.205,
+       0.5763,
+       0.4329
+      ],
+      "mat": "moon_dark"
+     },
+     {
+      "name": "crater_rim_5",
+      "type": "torus",
+      "R": 0.08,
+      "r": 0.0176,
+      "seg": 14,
+      "tseg": 5,
+      "rot": [
+       55,
+       0,
+       70
+      ],
+      "pos": [
+       -0.4604,
+       0.5961,
+       0.1373
+      ],
+      "mat": "moon"
+     },
+     {
+      "name": "crater_floor_5",
+      "type": "sphere",
+      "r": 0.08,
+      "seg": 12,
+      "scale": [
+       1,
+       0.15,
+       1
+      ],
+      "rot": [
+       55,
+       0,
+       70
+      ],
+      "pos": [
+       -0.4558,
+       0.5951,
+       0.1359
+      ],
+      "mat": "moon_dark"
+     },
+     {
+      "name": "crater_rim_6",
+      "type": "torus",
+      "R": 0.045,
+      "r": 0.0099,
+      "seg": 14,
+      "tseg": 5,
+      "rot": [
+       100,
+       0,
+       15
+      ],
+      "pos": [
+       -0.1268,
+       0.4178,
+       0.4661
+      ],
+      "mat": "moon"
+     },
+     {
+      "name": "crater_floor_6",
+      "type": "sphere",
+      "r": 0.045,
+      "seg": 12,
+      "scale": [
+       1,
+       0.15,
+       1
+      ],
+      "rot": [
+       100,
+       0,
+       15
+      ],
+      "pos": [
+       -0.1255,
+       0.4187,
+       0.4614
+      ],
+      "mat": "moon_dark"
+     },
+     {
+      "name": "crater_rim_7",
+      "type": "torus",
+      "R": 0.07,
+      "r": 0.0154,
+      "seg": 14,
+      "tseg": 5,
+      "rot": [
+       -40,
+       0,
+       30
+      ],
+      "pos": [
+       -0.245,
+       0.8251,
+       -0.2728
+      ],
+      "mat": "moon"
+     },
+     {
+      "name": "crater_floor_7",
+      "type": "sphere",
+      "r": 0.07,
+      "seg": 12,
+      "scale": [
+       1,
+       0.15,
+       1
+      ],
+      "rot": [
+       -40,
+       0,
+       30
+      ],
+      "pos": [
+       -0.2425,
+       0.8218,
+       -0.27
+      ],
+      "mat": "moon_dark"
+     },
+     {
+      "name": "crater_rim_8",
+      "type": "torus",
+      "R": 0.035,
+      "r": 0.0077,
+      "seg": 14,
+      "tseg": 5,
+      "rot": [
+       15,
+       0,
+       25
+      ],
+      "pos": [
+       -0.2071,
+       0.929,
+       0.1149
+      ],
+      "mat": "moon"
+     },
+     {
+      "name": "crater_floor_8",
+      "type": "sphere",
+      "r": 0.035,
+      "seg": 12,
+      "scale": [
+       1,
+       0.15,
+       1
+      ],
+      "rot": [
+       15,
+       0,
+       25
+      ],
+      "pos": [
+       -0.205,
+       0.9246,
+       0.1138
+      ],
+      "mat": "moon_dark"
      }
     ]
    }

@@ -716,7 +716,7 @@ async function runPro(sp){
         if(j.status!=='done')throw new Error(j.error||'ошибка на сервере');dl=new URL(j.zip_url||j.result_url,normB(S.backend)).href;}
       catch(e){if(job.stop)throw e;note='\nZIP не собран: '+e.message.split('\n')[0];}
     }else note=S.backend?'\nBlender недоступен — модель собрана на устройстве':'';
-    showJob({mode:'text',title,status:'done',progress:100,msg:'Готово · '+groupStats(r.g).triangles.toLocaleString('ru-RU')+' треуг.'+note,
+    showJob({mode:'text',title,status:'done',progress:100,msg:'Готово · '+groupStats(r.g).triangles.toLocaleString('ru-RU')+' треуг. · мозг ≈ '+fmtK(r.tokens)+' ток.'+note+proInfo(r),
       acts:(dl?'<a class="b pri" href="'+esc(dl)+'" download>⇩ ZIP</a>':'')+'<button class="b" data-j="like">👍</button><button class="b" data-j="ap1">AP1</button><button class="b" data-j="again">Ещё вариант</button>'});
   }catch(e){let m=e.message;if(/fetch|Load failed|NetworkError/i.test(m)&&S.backend)m=await diag();showJob({mode:'text',title,status:'error',progress:0,msg:m});}
   finally{$('genBtn').disabled=false;job=null;}
@@ -812,6 +812,7 @@ function openCfg(){
   <p>Разговаривает и проектирует 3D-модели из деталей (формат AP1), сам их проверяет и отправляет в Blender. Думает с помощью «мозга» — любой модели из твоих слотов. Учится на эталонной библиотеке, на моделях с 👍 и на замечаниях 👎.</p>
   <div class="row2"><div><div class="lab">Чат ведёт</div><select class="sel" id="cSlot" style="width:100%;max-width:none">${opt(PRO,'ai-pro-1 · мой ИИ',isPro())+ss.map(x=>opt(x.id,x.name+(x.model?' · '+x.model:''),x.id===S.slotId)).join('')}</select></div>
   <div><div class="lab">Мозг ai-pro-1</div><select class="sel" id="cBrain" style="width:100%;max-width:none">${ss.length?ss.map(x=>opt(x.id,x.name+(x.model?' · '+x.model:''),br&&x.id===br.id)).join(''):'<option value="">нет моделей — добавьте в чате</option>'}</select></div></div>
+  <div class="lab">Запасной мозг — если у основного кончились токены или он не отвечает</div><select class="sel" id="cBrain2" style="width:100%;max-width:none">${opt('','— нет —',!S.brain2Id)+ss.map(x=>opt(x.id,x.name+(x.model?' · '+x.model:''),x.id===S.brain2Id)).join('')}</select>
   <div class="note" id="memNote" style="text-align:left">${memNote()}</div>
   <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="b" data-c="ds">⇩ Датасет (JSONL)</button><button class="b" data-c="memclr">Очистить память</button></div>
   <div style="border-top:1px solid var(--border);margin:16px 0 12px"></div>
@@ -834,13 +835,15 @@ $('modal').onclick=async e=>{
   if(c==='x')$('modal').classList.add('hidden');
   if(c==='ds'){exportDataset();return;}
   if(c==='memclr'){if(!confirm('Забыть все модели с 👍 и замечания? Эталонная библиотека останется.'))return;MEM.models=[];MEM.lessons=[];saveMem();$('memNote').innerHTML=memNote();toast('Память ai-pro-1 очищена');return;}
-  if(c==='save'){S.backend=$('bUrl').value.trim().replace(/\/+$/,'');S.btoken=$('bTok').value.trim();S.slotId=$('cSlot').value;if($('cBrain').value)S.brainId=$('cBrain').value;save();syncForm();fillSlots();renderCaps();if(!S.chat.length)renderChat();$('modal').classList.add('hidden');toast(S.backend?'Сервер сохранён':'Сервер отключён');loadCaps();}
+  if(c==='save'){S.backend=$('bUrl').value.trim().replace(/\/+$/,'');S.btoken=$('bTok').value.trim();S.slotId=$('cSlot').value;if($('cBrain').value)S.brainId=$('cBrain').value;S.brain2Id=$('cBrain2').value;save();syncForm();fillSlots();renderCaps();if(!S.chat.length)renderChat();$('modal').classList.add('hidden');toast(S.backend?'Сервер сохранён':'Сервер отключён');loadCaps();}
   if(c==='test'){const u=normB($('bUrl').value),r=$('bRes');if(!u){r.textContent='Введите адрес';return;}r.textContent='Проверяю… (Render может просыпаться до минуты)';
     try{const t=$('bTok').value.trim()||pxTok();const x=await fetch(u+'/health',{headers:t?{'Authorization':'Bearer '+t}:{}});const j=await x.json().catch(()=>({}));
       r.textContent=x.ok?'✓ Сервер отвечает · Blender: '+(j.blender||'не установлен'):'Сервер ответил '+x.status;}catch(err){r.textContent='Нет 3D-адресов на сервере или он спит ('+err.message+'). Если Render ещё не развернул новую версию — Manual Deploy.';}}
 };
 $('cfgBtn').onclick=openCfg;
-const memNote=()=>'Выучено моделей (👍): <b>'+MEM.models.length+'</b> · замечаний: <b>'+MEM.lessons.length+'</b> · собрано всего: <b>'+(MEM.stats.built||0)+'</b>'+(LIB?' · эталонов в библиотеке: <b>'+LIB.length+'</b>':'')+'<br>Память хранится на этом устройстве. Датасет — чтобы потом дообучить свою модель и сделать API.';
+const memNote=()=>{const s=MEM.stats;return 'Выучено моделей (👍): <b>'+MEM.models.length+'</b> · замечаний: <b>'+MEM.lessons.length+'</b> · собрано всего: <b>'+(s.built||0)+'</b>'+(LIB?' · эталонов в библиотеке: <b>'+LIB.length+'</b>':'')+
+  '<br>Мозг потратил: <b>'+fmtK((s.tin||0)+(s.tout||0))+'</b> токенов (запросы '+fmtK(s.tin)+' · ответы '+fmtK(s.tout)+')'+(s.mn?' · в среднем на модель ≈ <b>'+fmtK(s.mt/s.mn)+'</b>':'')+
+  '<br>Токены тратит мозг у своего провайдера; когда баланс кончится, ai-pro-1 переключится на запасной мозг. Память хранится на этом устройстве. Датасет — чтобы потом дообучить свою модель и сделать API.';};
 
 // ---------- AP1: формат моделей ai-pro-1. Точный порт ap1_geom.py — в браузере та же геометрия, что и в Blender ----------
 const AP1G=(()=>{
@@ -923,6 +926,9 @@ const AP1G=(()=>{
     let [V,F,S]=TYPES[t](p);const sc=vec(p.scale,[1,1,1]);
     if(sc[0]*sc[1]*sc[2]<0)F=F.map(f=>f.slice().reverse());
     if(p.flat||p.smooth===false||FLAT[t])S=S.map(()=>false);
+    const ax=String(p.axis||'').toLowerCase();
+    if(t==='extrude'){if(ax==='x')V=V.map(([x,y,z])=>[-z,y,x]);else if(ax==='y')V=V.map(([x,y,z])=>[x,-z,y]);}
+    else if(!['box','cube','tube'].includes(t)){if(ax==='x')V=V.map(([x,y,z])=>[y,-x,z]);else if(ax==='z')V=V.map(([x,y,z])=>[x,-z,y]);}
     const m=euler(vec(p.rot)),tr=vec(p.pos),base=V.map(([x,y,z])=>add(mv(m,[x*sc[0],y*sc[1],z*sc[2]]),tr));
     let cs=[base];
     if(p.array&&typeof p.array==='object'&&!Array.isArray(p.array)){const cnt=ci(p.array.count,1,200,1),off=vec(p.array.offset);cs=[];for(let k=0;k<cnt;k++)cs.push(base.map(q=>add(q,mul(off,k))));}
@@ -985,7 +991,8 @@ function buildAP1(model){
   const by=new Map();meshes.forEach(m=>{if(!by.has(m.part))by.set(m.part,[]);by.get(m.part).push(m);});
   const g=new THREE.Group();g.name=String(model.title||'ai-pro-1');
   for(const list of by.values()){const me=new THREE.Mesh(ap1Geo(list),mat(list[0].mat));me.name=list[0].name;g.add(me);}
-  g.userData.check={errors,floating:ap1Floating(meshes)};
+  const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const m of meshes)for(const v of m.verts)for(let k=0;k<3;k++){if(v[k]<lo[k])lo[k]=v[k];if(v[k]>hi[k])hi[k]=v[k];}
+  g.userData.check={errors,floating:ap1Floating(meshes),lo,hi};
   return g;
 }
 function groupStats(g){const box=new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());let tri=0;
@@ -1002,10 +1009,26 @@ let LIB=null;
 async function loadLib(){if(LIB)return LIB;try{const r=await fetch('ai-pro-1/library.json',{cache:'no-cache'});LIB=r.ok?((await r.json()).models||[]):[];}catch(e){LIB=[];}return LIB;}
 const STOP=new Set(['the','and','with','for','from','that','this','its','для','или','как','что','это','над','под','при','без']);
 const toks=s=>new Set(String(s||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).filter(w=>w.length>2&&!STOP.has(w)).map(w=>w.slice(0,4)));
+const CATS=[
+  [/калаш|ак-?(47|74|12)|ружь|винтов|автомат|пулем|снайп|карабин|огнестр|пистол|револьв|дробов|обрез|узи|rifle|carbine|sniper|shotgun|pistol|revolver|smg|firearm|\bgun|\bm4\b|m249|mp5|l96|thompson|ak-?\d/i,['ak47','pump_shotgun','semi_pistol']],
+  [/арбалет|(^|[^а-яё])лук($|[^а-яё])|стрел|crossbow|\bbow\b|arrow/i,['crossbow','bow']],
+  [/нож|меч|клин|сабл|катан|мачет|топор|knife|sword|blade|katana|machete|axe/i,['machete','sword','hatchet']],
+  [/молот|кирк|лопат|ключ|инструм|hammer|pickaxe|shovel|wrench|tool/i,['hammer','pickaxe','hatchet']],
+  [/челов|персон|солдат|зомби|девуш|парен|мужч|женщ|робот|рыцар|human|character|person|soldier|zombie|robot|knight|npc/i,['humanoid']],
+  [/телефон|смартф|планшет|ноутбук|гаджет|пульт|phone|tablet|laptop|remote|device/i,['smartphone']],
+  [/стен|забор|фундамент|крыш|окн|wall|fence|foundation|roof|window/i,['stone_wall','wood_wall','twig_wall']],
+  [/двер|ворот|door|gate/i,['wood_door','sheet_door']],
+  [/планет|солнц|шар|мяч|planet|sun|ball|sphere|asteroid|астероид/i,['moon']],
+  [/стол|стул|шкаф|полк|кроват|диван|верстак|table|chair|shelf|bed|sofa|bench|desk/i,['table','workbench','sleeping_bag']],
+  [/печь|костер|костёр|камин|горн|furnace|stove|fireplace|campfire/i,['furnace','campfire']],
+  [/ящик|сундук|бочк|контейнер|коробк|crate|chest|barrel|box|container/i,['wood_box','barrel']]];
 function pickExamples(q,n){
   const qt=toks(q),pool=MEM.models.map(m=>Object.assign({mem:1},m)).concat(LIB||[]);
   const sc=pool.filter(e=>e.ap1&&JSON.stringify(e.ap1).length<9000).map(e=>{const t=toks(e.title+' '+(e.tags||[]).join(' ')+' '+e.prompt);let s=0;qt.forEach(w=>{if(t.has(w))s++;});return {e,s:s?s+(e.mem?.5:0):0};});
   sc.sort((a,b)=>b.s-a.s);const out=sc.filter(x=>x.s>0).slice(0,n).map(x=>x.e);
+  // похожие по смыслу категории — если слова не совпали
+  const qs=String(q||'').toLowerCase();
+  for(const [re,ids] of CATS)if(re.test(qs))for(const id of ids){const e=(LIB||[]).find(x=>x.id===id);if(e&&out.length<n&&!out.includes(e))out.push(e);}
   for(const id of ['pickaxe','wood_box','barrel'])if(out.length<2){const e=(LIB||[]).find(x=>x.id===id);if(e&&!out.includes(e))out.push(e);}
   return out;
 }
@@ -1016,6 +1039,7 @@ const AP_SYS=`Ты — ai-pro-1, собственный ИИ пользоват�
 2) В конце ответа ОБЯЗАТЕЛЬНО блок \`\`\`spec с JSON:
 {"title":"короткое название по-русски","prompt":"подробное описание на английском: все детали, формы, пропорции, материалы, размеры","parts":["деталь 1","деталь 2"],"style":"realistic|stylized|cartoon|lowpoly|roblox","height_m":1.0,"edit":false}
 Если пользователь просит ИЗМЕНИТЬ последнюю собранную модель (длиннее, другой цвет, добавить или убрать деталь) — поставь "edit":true и добавь "changes":"что именно поменять (по-английски)".
+height_m — наибольший размер модели в метрах (для оружия и длинных предметов — длина).
 JSON самой модели в чате не пиши — его соберёт сборщик после подтверждения.
 На остальные вопросы (Roblox, Blender, оптимизация, код, жизнь) отвечай как умный ассистент.`;
 const AP1_SYS=(sp,bare)=>`Ты — ai-pro-1, генератор 3D-моделей. Ты строишь модель из деталей в формате AP1 (JSON), по нему Blender собирает модель для игры.
@@ -1025,28 +1049,34 @@ const AP1_SYS=(sp,bare)=>`Ты — ai-pro-1, генератор 3D-моделе�
 Деталь: {"name":"english_name","type":"...", параметры формы, "pos":[x,y,z] (ЦЕНТР детали), "rot":[x,y,z] (градусы), "scale":[x,y,z], "mat":"id материала"}
 Типы (каждая деталь центрирована в своём pos):
 - box: "size":[ширина X, высота Y, глубина Z]
-- cylinder: "r" (или "r_top" и "r_bottom"), "h", "seg" 6–32. Ось — Y.
-- cone: "r","h","seg". Остриё вверх (+Y).
+- cylinder: "r" (или "r_top" и "r_bottom"), "h", "seg" 6–32. Ось — Y; "axis":"z" — лёжа вдоль Z (стволы, болты), "axis":"x" — вдоль X (перекладины, оси колёс).
+- cone: "r","h","seg". Остриё вверх (+Y); с "axis":"z" остриё смотрит вперёд (+Z) — наконечники стрел, болтов.
 - sphere: "r","seg". Сплюснуть/вытянуть — через "scale".
-- capsule: "r","h" (полная высота), ось Y.
+- capsule: "r","h" (полная высота), ось Y; "axis":"x"/"z" — лёжа.
 - lathe: "profile":[[r,y],...] — тело вращения вокруг оси Y (бочки, бутылки, вазы, наконечники, пламя). Профиль снизу вверх, начни и закончи r=0, чтобы закрыть. y профиля — локальные (к ним прибавится pos). "seg":4 + "scale":[1,1,0.2] = плоский клинок с ребром.
-- torus: "R" (радиус кольца), "r" (толщина), "arc" (градусы, 360 — полное). Кольцо лежит в плоскости XZ (как на столе); "rot":[90,0,0] — встанет вертикально лицом к +Z. Обручи, ободки, кольца-ручки, обмотки.
+- torus: "R" (радиус кольца), "r" (толщина), "arc" (градусы, 360 — полное). Кольцо лежит в плоскости XZ (как на столе); "axis":"z" — стоит лицом к +Z (колесо спереди, кольцо на стволе); "axis":"x" — стоит боком, в плоскости YZ, а "arc":180 — полукольцо вниз (спусковая скоба). Обручи, ободки, кольца-ручки, обмотки.
 - tube: "points":[[x,y,z],...] — трубка через точки (координаты от pos), "r", "r_end" (сужение к концу), "curve":true — плавно, false — ломаной. Две точки + "curve":false = прямая палка ОТ точки ДО точки (удобно для брёвен, перекладин, ножек под углом без расчёта поворота). Изогнутые ручки, клювы кирки, провода, рога.
-- extrude: "shape":[[x,y],...] — плоский контур в плоскости XY, выдавленный на "depth" по Z (по центру). Лезвия топоров, доски сложной формы, рамы, силуэты.
+- extrude: "shape":[[x,y],...] — плоский контур в плоскости XY, выдавленный на "depth" по Z (по центру). Лезвия топоров, клинки, доски сложной формы, рамы.
+  "axis":"x" — контур рисуется СБОКУ: точки [z, y] (первое число — вперёд по +Z, второе — вверх), толщина "depth" по X. Это главный способ делать силуэты оружия: приклад, ложе, пистолетная рукоять, изогнутый магазин, курок, рама револьвера.
+  "axis":"y" — контур СВЕРХУ: точки [x, z], толщина по Y (плоские вещи, лежащие на полу или столе).
 Повторы (экономят детали):
 - "mirror":"x" — добавить зеркальную копию относительно плоскости x=0 мира (можно "xz", "z").
 - "array":{"count":5,"offset":[0,0.2,0]} — ряд копий со сдвигом (доски, ступени, заклёпки, брёвна).
 - "radial":{"count":8,"angle":360} — копии по кругу вокруг вертикальной оси мира (камни костра, спицы, лепестки).
 Ещё: "flat":true — гранёный low-poly вид; "bevel":0.004 — фаска в метрах (только Blender, для коробок и досок).
-Поворот "rot" — порядок three.js XYZ. Цилиндр лёжа вдоль X: "rot":[0,0,90]; вдоль Z: "rot":[90,0,0].
+Поворот "rot" — порядок three.js XYZ, применяется после "axis". Для лежащих цилиндров, конусов и колец используй "axis", а "rot" — только для наклонов.
+ОРИЕНТАЦИЯ (важно):
+- Огнестрельное оружие и арбалеты (автомат, винтовка, дробовик, пистолет, револьвер): лежат вдоль оси Z, дуло вперёд (+Z), приклад назад (−Z), стоят на рукояти/магазине — низ магазина или рукояти на y=0. Ствол — cylinder "axis":"z"; приклад, рукоять, магазин — extrude "axis":"x".
+- Ручные инструменты и холодное оружие (кирка, топор, молоток, меч, нож, мачете, копьё, факел): вертикально, рукоять внизу.
+- Мебель, постройки, ящики, бочки, печи: как стоят в мире, лицом к +Z. Люди и животные — стоят на ногах лицом к +Z.
 ПРАВИЛА КАЧЕСТВА:
-1) Сначала мысленно разбей предмет на узнаваемые части с реальными размерами в метрах.
+1) Сначала мысленно разбей предмет на узнаваемые части с реальными размерами в метрах (АК-47 ≈ 0.9 м в длину, ствол ≈ 0.4 м; дверь 1×2.1 м; стена 3×3 м).
 2) Детали должны касаться и входить друг в друга, ничего не висит в воздухе. Проверь: край детали = pos ± половина размера.
-3) Обычно 8–60 деталей; повторяющееся — через mirror/array/radial.
-4) 3–7 материалов с правдоподобными цветами (дерево, металл, кожа, камень…).
-5) seg 6–12 для мелочи, 16–24 для крупного круглого. Low-poly — меньше seg и "flat":true.
-6) Предметы-инструменты и оружие ставь вертикально рукоятью вниз.${bare?'':`
-Стиль: ${sp.style||'realistic'}. Высота модели примерно ${sp.height_m||1} м.`}${!bare&&MEM.lessons.length?'\nЗамечания пользователя к прошлым моделям (учитывай):\n'+MEM.lessons.slice(0,12).map(l=>'- '+l.text+(l.title?' ('+l.title+')':'')).join('\n'):''}
+3) Только то, что есть у настоящего предмета. Никаких лишних деталей: подставок, табличек, шаров, текста, «украшений», дублей на одном месте. Лучше 15 точных деталей, чем 40 случайных. Обычно 8–50 деталей; повторяющееся — через mirror/array/radial.
+4) Если среди примеров есть похожий предмет — бери его за основу (те же приёмы и пропорции) и меняй только то, что отличает запрос.
+5) 3–7 материалов с правдоподобными цветами (дерево, металл, кожа, камень…).
+6) seg 6–12 для мелочи, 16–24 для крупного круглого. Low-poly — меньше seg и "flat":true.${bare?'':`
+Стиль: ${sp.style||'realistic'}. Наибольший размер модели примерно ${sp.height_m||1} м.`}${!bare&&MEM.lessons.length?'\nЗамечания пользователя к прошлым моделям (учитывай):\n'+MEM.lessons.slice(0,12).map(l=>'- '+l.text+(l.title?' ('+l.title+')':'')).join('\n'):''}
 Ответь ТОЛЬКО JSON модели в блоке \`\`\`json, без комментариев внутри.`;
 function parseAP1(t){
   let s=String(t||'');const m=/```(?:json|ap1)?\s*\n?([\s\S]*?)```/i.exec(s);if(m&&m[1].includes('{'))s=m[1];
@@ -1065,14 +1095,24 @@ async function proDesign(sp,o){
   else{msgs=[];pickExamples(sp.prompt+' '+(sp.title||''),3).forEach(e=>msgs.push({role:'user',content:'Сделай модель: '+e.prompt},{role:'assistant',content:'```json\n'+JSON.stringify(e.ap1)+'\n```'}));
     msgs.push({role:'user',content:'Сделай модель: '+sp.prompt});}
   say(o.prev?'ai-pro-1 меняет модель…':'ai-pro-1 проектирует модель из деталей…',12);
+  const t0=TOK.i+TOK.o;
   let ans=await ask(msgs,sys),best=null,problem='';
   for(let t=0;t<2;t++){
     if(o.ctl&&o.ctl.stop)throw new Error('Отменено');
     problem='';
-    try{const model=parseAP1(ans),g=buildAP1(model),c=g.userData.check;
-      if(!best||c.floating.length+c.errors.length<best.bad)best={model,g,bad:c.floating.length+c.errors.length};
+    try{const model=parseAP1(ans),fixes=ap1Tidy(model);let g=buildAP1(model),c=g.userData.check;
+      // низ модели — на землю (если нет зеркала по Y, которое зависит от положения)
+      if(Math.abs(c.lo[1])>.003&&!model.parts.some(p=>/y/i.test(String(p.mirror||'')))){const dy=c.lo[1];
+        model.parts.forEach(p=>{const v=Array.isArray(p.pos)?p.pos.slice(0,3).map(x=>+x||0):[0,0,0];while(v.length<3)v.push(0);v[1]=+(v[1]-dy).toFixed(4);p.pos=v;});
+        g=buildAP1(model);c=g.userData.check;fixes.push('поставил на землю');}
+      const sz=[0,1,2].map(k=>c.hi[k]-c.lo[k]),mx=Math.max(...sz),H=+sp.height_m||0;let soft='';
+      if(!o.prev&&H>0&&mx>0&&(mx>H*3||mx<H/3))soft+='Размер модели '+sz.map(v=>v.toFixed(2)).join(' × ')+' м, а наибольший размер должен быть около '+H+' м — проверь масштаб (всё в метрах). ';
+      if(model.parts.length>80)soft+='Слишком много деталей ('+model.parts.length+'): убери лишнее, повторы делай через array/mirror/radial. ';
+      const bad=c.floating.length+c.errors.length+(soft?1:0);
+      if(!best||bad<best.bad)best={model,g,bad,fixes};
       if(c.errors.length)problem+='Ошибки в деталях: '+c.errors.slice(0,6).join('; ')+'. ';
-      if(c.floating.length)problem+='Эти детали висят в воздухе и не касаются остальных: '+c.floating.join(', ')+'. Сдвинь их, чтобы они соединялись с моделью или стояли на земле.';}
+      if(c.floating.length)problem+='Эти детали висят в воздухе и не касаются остальных: '+c.floating.join(', ')+'. Сдвинь их, чтобы они соединялись с моделью или стояли на земле. ';
+      problem+=soft;}
     catch(e){problem=e.message;}
     if(!problem||t===1)break;
     say('ai-pro-1 проверил модель и исправляет…\n'+problem.slice(0,180),40);
@@ -1080,8 +1120,19 @@ async function proDesign(sp,o){
   }
   if(!best)throw new Error(problem||'Модель не собралась');
   best.model.ap1=1;if(!best.model.title)best.model.title=sp.title||String(sp.prompt).slice(0,40);
-  MEM.stats.built=(MEM.stats.built||0)+1;saveMem();
+  best.tokens=TOK.i+TOK.o-t0;
+  const s=MEM.stats;s.built=(s.built||0)+1;s.mt=(s.mt||0)+best.tokens;s.mn=(s.mn||0)+1;saveMem();
   return best;
+}
+// самопроверка без ИИ: убрать точные дубли деталей (одна и та же деталь дважды на одном месте)
+function ap1Tidy(model){
+  const fixes=[];if(!Array.isArray(model.parts))return fixes;
+  const seen=new Set(),out=[];let n=0;
+  for(const p of model.parts){if(!p||typeof p!=='object')continue;
+    const k=JSON.stringify(Object.keys(p).filter(x=>x!=='name').sort().map(x=>[x,p[x]]));
+    if(seen.has(k)){n++;continue;}seen.add(k);out.push(p);}
+  model.parts=out;if(n)fixes.push('убрал дубли деталей: '+n);
+  return fixes;
 }
 function proLike(item){
   if(!item||!item.ap1)return;
@@ -1125,9 +1176,26 @@ function parseUrl(raw){let u=trimUrl(raw),forced='';
 function formats(sl){const {forced}=parseUrl(sl.url);if(forced)return [forced];if(sl.format==='openai'||sl.format==='anthropic')return [sl.format];
   if(sl.detected)return [sl.detected,sl.detected==='openai'?'anthropic':'openai'];return /anthropic\.com/i.test(sl.url)?['anthropic','openai']:['openai','anthropic'];}
 function viaProxy(url,sl){const px=proxy();if(!px||sl.noProxy)return url;const m=/\{url\}|%7Burl%7D/i;return m.test(px)?px.replace(m,()=>encodeURIComponent(url)):px.replace(/\/+$/,'')+'/'+url;}
+// токены мозга: провайдер присылает usage — считаем вход/ответ; если не прислал — оцениваем по длине текста
+const TOK={i:0,o:0};
+const fmtK=n=>(n=Math.round(n||0))>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(n);
+function addTok(i,o){TOK.i+=i;TOK.o+=o;const s=MEM.stats;s.tin=(s.tin||0)+i;s.tout=(s.tout||0)+o;s.calls=(s.calls||0)+1;saveMem();}
+const QUOTA=/\b(402|429)\b|quota|insufficient|balance|credit|billing|exceeded|rate.?limit|too many requests|payment|баланс|лимит|недостаточно/i;
+const brain2=()=>{const ss=slots();return S.brain2Id?ss.find(s=>s.id===S.brain2Id)||null:null;};
+const DOWN={};// мозги, у которых недавно кончились токены: 10 минут сразу идём к запасному
 async function ask(msgs,sysOverride){const SYSP=sysOverride||(isPro()?AP_SYS:SYS);
   const sl=curSlot();
   if(!sl||!sl.url||!sl.key)throw new Error(isPro()?'ai-pro-1 нужен «мозг» — любая модель ИИ. Добавьте её в обычном чате (Настройки → Модель), потом выберите в ⚙ → ai-pro-1.':'Нет модели ИИ. Добавьте слот (адрес API, ключ, модель) в обычном чате: Настройки → Модель.');
+  const b2=isPro()?brain2():null,alt=b2&&b2.id!==sl.id&&b2.url&&b2.key?b2:null;
+  if(alt&&DOWN[sl.id]&&Date.now()-DOWN[sl.id]<6e5)return askSlot(alt,msgs,SYSP);
+  try{return await askSlot(sl,msgs,SYSP);}
+  catch(e){const q=QUOTA.test(e.message);if(q)DOWN[sl.id]=Date.now();
+    const why=q?'Похоже, у мозга «'+sl.name+'» закончились токены (баланс) или упёрся лимит запросов. Пополните баланс у провайдера, подождите сброса лимита или выберите другой мозг / запасной мозг в ⚙.\n':'';
+    if(!alt)throw new Error(why+e.message);
+    toast('Мозг «'+sl.name+'» не ответил'+(q?' (кончились токены?)':'')+' — работаю на запасном: '+alt.name);
+    try{return await askSlot(alt,msgs,SYSP);}catch(e2){throw new Error(why+e.message+'\nЗапасной мозг «'+alt.name+'» тоже не ответил: '+e2.message);}}
+}
+async function askSlot(sl,msgs,SYSP){
   const {base}=parseUrl(sl.url),errs=[];
   for(const fmt of formats(sl)){
     const url=base+(fmt==='anthropic'?'/messages':'/chat/completions'),h={'content-type':'application/json'};
@@ -1139,8 +1207,13 @@ async function ask(msgs,sysOverride){const SYSP=sysOverride||(isPro()?AP_SYS:SYS
     let r;try{r=await fetch(viaProxy(url,sl),{method:'POST',headers:h,body:JSON.stringify(body)});}catch(e){errs.push(e.message+(proxy()?' (прокси не ответил — Render может просыпаться до минуты)':' (возможно, нужен прокси: Настройки → Модель → Прокси в обычном чате)'));continue;}
     if(!r.ok){errs.push(fmt+' '+r.status+': '+(await r.text()).slice(0,300));continue;}
     const j=await r.json();
-    const txt=fmt==='anthropic'?(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''):((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'');
-    return Array.isArray(txt)?txt.map(x=>x.text||'').join(''):txt;
+    let txt=fmt==='anthropic'?(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''):((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'');
+    if(Array.isArray(txt))txt=txt.map(x=>x.text||'').join('');
+    if(!txt&&j.error){errs.push(fmt+': '+JSON.stringify(j.error).slice(0,300));continue;}
+    const u=j.usage||{};let ti=+(u.prompt_tokens||u.input_tokens||0)+(+u.cache_read_input_tokens||0)+(+u.cache_creation_input_tokens||0),to=+(u.completion_tokens||u.output_tokens||0);
+    if(!ti&&!to){ti=Math.round((SYSP.length+JSON.stringify(ms).length)/3.2);to=Math.round(String(txt).length/3.2);}
+    addTok(ti,to);
+    return txt;
   }
   throw new Error(errs.join('\n'));
 }
@@ -1195,7 +1268,7 @@ function modelCard(m){
     acts+=`<button class="b" data-m="retry" data-id="${m.id}">Ещё вариант</button>`;
   }else if(err)acts=`<button class="b pri" data-m="retry" data-id="${m.id}">Повторить</button>`;
   else acts=`<button class="b" data-m="stop" data-id="${m.id}">Отмена</button>`;
-  const st=m.stats?`${Number(m.stats.triangles||0).toLocaleString('ru-RU')} треуг. · ${m.stats.size?m.stats.size.map(x=>(+x).toFixed(2)).join(' × ')+' м':''}`:'';
+  const st=m.stats?`${Number(m.stats.triangles||0).toLocaleString('ru-RU')} треуг. · ${m.stats.size?m.stats.size.map(x=>(+x).toFixed(2)).join(' × ')+' м':''}${m.tok?' · мозг ≈ '+fmtK(m.tok)+' ток.':''}`:'';
   return `<div class="mc${err?' err':''}" id="mc_${m.id}"><div class="pv${run?' run':''}" style="${m.img?'background-image:url('+m.img+')':''}">${m.img?'':run?'Собираю…':err?'Не получилось':''}</div>
     <div class="bd"><div class="nm">${esc(m.name)}${eng?'<small>'+eng+'</small>':''}</div>
     <div class="sg">${esc(err?m.error:run?m.stage:(st||'Готово')+(m.note?'\n'+m.note:''))}</div>
@@ -1269,21 +1342,22 @@ async function proBuild(m,spec,sp,ctl){
   const r=await proDesign(sp,{prev:src&&src.ap1,changes:spec.changes,ctl,onSt:(t,p)=>updCard(m,{stage:t,progress:p})});
   if(ctl.stop)throw new Error('Отменено');
   const ap=r.model;r.g.name=m.name;setModel(r.g,m.name);lastPro={id:m.id,title:m.name,prompt:sp.prompt,ap1:ap};
-  const st=groupStats(r.g);
-  updCard(m,{ap1:ap,img:thumb(),stats:st,progress:60,stage:'Модель готова в превью. Blender упаковывает ZIP…'});
+  const st=groupStats(r.g),info=proInfo(r);
+  updCard(m,{ap1:ap,img:thumb(),stats:st,tok:r.tokens,progress:60,stage:'Модель готова в превью. Blender упаковывает ZIP…'});
   addHist({name:m.name,kind:PRO,ap1:ap,prompt:sp.prompt,spec:sp});
   if(S.backend&&(!CAPS||!CAPS.blender))await loadCaps();
   if(S.backend&&CAPS&&CAPS.blender){
     try{const j=await serverJob({mode:'blender',engine:'blender',ap1:ap,pack:true,prompt:sp.prompt},ctl,(t,p)=>updCard(m,{stage:t,progress:Math.max(60,p)}));
       if(j.status!=='done')throw new Error(j.error||'ошибка на сервере');
       const base=normB(S.backend);
-      updCard(m,{status:'done',url:new URL(j.result_url,base).href,zip:j.zip_url?new URL(j.zip_url,base).href:'',stats:j.stats&&j.stats.triangles?j.stats:st,note:'Собрано в Blender'+(j.note?'\n'+j.note:'')});}
+      updCard(m,{status:'done',url:new URL(j.result_url,base).href,zip:j.zip_url?new URL(j.zip_url,base).href:'',stats:j.stats&&j.stats.triangles?j.stats:st,note:'Собрано в Blender'+(j.note?'\n'+j.note:'')+info});}
     catch(e){if(ctl.stop)throw e;let msg=e.message;if(/fetch|Load failed|NetworkError/i.test(msg))msg=await diag();
-      updCard(m,{status:'done',note:'ZIP не собран: '+msg.split('\n')[0]+'\nМодель в превью — GLB можно скачать.'});}
-  }else updCard(m,{status:'done',note:S.backend?'Blender недоступен — модель собрана на устройстве':'Сервер не подключён — модель собрана на устройстве (⚙ → сервер, чтобы получать ZIP)'});
+      updCard(m,{status:'done',note:'ZIP не собран: '+msg.split('\n')[0]+'\nМодель в превью — GLB можно скачать.'+info});}
+  }else updCard(m,{status:'done',note:(S.backend?'Blender недоступен — модель собрана на устройстве':'Сервер не подключён — модель собрана на устройстве (⚙ → сервер, чтобы получать ZIP)')+info});
   if(innerWidth<=760)toast('Модель готова — она во вьюпорте сверху');
 }
 let lastPro=null;
+const proInfo=r=>(r.fixes&&r.fixes.length?'\nСамопроверка: '+r.fixes.join(', '):'');
 const apText=ap=>'{"ap1":1,"title":'+JSON.stringify(ap.title||'')+',\n"materials":'+JSON.stringify(ap.materials||{})+',\n"parts":[\n'+(ap.parts||[]).map(p=>JSON.stringify(p)).join(',\n')+'\n]}';
 async function serverJob(body,ctl,onSt){
   const base=normB(S.backend);
