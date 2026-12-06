@@ -305,7 +305,7 @@ def run_tripo(job, jid, s):
 
 
 # ---------- Blender ----------
-def run_blender(job, op, **kw):
+def run_blender(job, op, limit=600, **kw):
     if not BLENDER:
         raise RuntimeError("Blender на этом сервере не установлен (нужен Docker-сервис robloxsc-3d)")
     d = tempfile.mkdtemp(prefix="bjob_")
@@ -325,11 +325,11 @@ def run_blender(job, op, **kw):
         t0 = time.time()
         while p.poll() is None:
             time.sleep(1)
-            if job.get("cancel") or time.time() - t0 > 600:
+            if job.get("cancel") or time.time() - t0 > limit:
                 p.kill()
                 if job.get("cancel"):
                     raise Cancelled()
-                raise RuntimeError("Blender работал дольше 10 минут и был остановлен")
+                raise RuntimeError("Blender работал дольше %d с и был остановлен" % limit)
             job["progress"] = min(88, job.get("progress", 30) + 1)
         log = p.stdout.read()[-3000:]
     rep = {}
@@ -347,8 +347,23 @@ def blender_job(job, jid, s):
     fmt = s.get("format") or "glb"
     pack = bool(s.get("pack"))
     if isinstance(s.get("ap1"), dict):  # модель ai-pro-1: геометрия из JSON, без скрипта
-        spec, rep, d = run_blender(job, "ap1", model=s["ap1"], fmt=fmt, pack=pack,
-                                   height_m=s.get("height_m") if s.get("fit_height") else None)
+        h = s.get("height_m") if s.get("fit_height") else None
+        solid_note = ""
+        if s.get("solid", True) and len(s["ap1"].get("parts") or []) > 1:
+            try:  # сначала пробуем одну цельную сетку; если не вышло или завис — собираем из деталей
+                spec, rep, d = run_blender(job, "ap1", limit=240, model=s["ap1"], fmt=fmt, pack=pack, height_m=h, solid=True)
+            except Cancelled:
+                raise
+            except Exception as e:
+                solid_note = "Цельная сетка не получилась (%s) — отдал склейку деталей." % str(e).split("\n")[0][:120]
+                spec, rep, d = run_blender(job, "ap1", model=s["ap1"], fmt=fmt, pack=pack, height_m=h, solid=False)
+        else:
+            spec, rep, d = run_blender(job, "ap1", model=s["ap1"], fmt=fmt, pack=pack, height_m=h, solid=False)
+        if not solid_note and rep.get("solid"):
+            solid_note = ("Цельная сетка: все детали слиты в один объект без внутренних поверхностей."
+                          if rep["solid"] == "ok" else "Цельная сетка не получилась: %s — отдал склейку деталей." % rep["solid"])
+        if solid_note:
+            job["note"] = solid_note
     elif s.get("script"):
         spec, rep, d = run_blender(job, "script", script=s["script"], fmt=fmt, pack=pack,
                                    height_m=s.get("height_m") if s.get("fit_height") else None)
@@ -389,7 +404,7 @@ def blender_job(job, jid, s):
         save_result(job, jid, glb_path=spec["out_glb"], extra_path=spec.get("out_extra"), fmt=fmt)
     job["stats"] = {k: rep.get(k) for k in ("triangles", "objects", "size")}
     if rep.get("extra_error"):
-        job["note"] = "Экспорт в .%s не удался: %s" % (fmt, rep["extra_error"])
+        job["note"] = (job.get("note", "") + "\n" if job.get("note") else "") + "Экспорт в .%s не удался: %s" % (fmt, rep["extra_error"])
     shutil.rmtree(d, ignore_errors=True)
 
 

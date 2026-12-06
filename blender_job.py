@@ -185,6 +185,14 @@ def build_ap1(model):
             bv.angle_limit = math.radians(35)
         objs.append(ob)
     apply_all_modifiers()
+    if args.get("solid") and len(objs) > 1:  # одна цельная сетка вместо набора кубов и цилиндров
+        try:
+            sobj, why = make_solid(objs, model)
+        except Exception as e:
+            sobj, why = None, "не вышло (%s)" % str(e)[:140]
+        report["solid"] = "ok" if sobj else why
+        if sobj:
+            objs = [sobj]
     joined = len(objs) == 1
     if len(objs) > 1 and model.get("join", True):  # одна модель = один объект (удобно для Roblox Studio / Unity)
         for ob in bpy.context.scene.objects:
@@ -211,6 +219,127 @@ def build_ap1(model):
 
 def meshes_list():
     return [o for o in bpy.context.scene.objects if o.type == "MESH" and o.parent is None]
+
+
+def make_solid(objs, model):
+    """Булево объединение всех деталей в ОДНУ замкнутую сетку (без внутренних поверхностей).
+    Работает на копиях: если результат подозрительный, исходные детали остаются нетронутыми.
+    Возвращает (объект или None, пояснение)."""
+    import bmesh
+    from mathutils import Vector
+    n = len(objs)
+    if n < 2:
+        return None, "деталь всего одна"
+    tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
+    if n > 140 or tris > 90000:
+        return None, "слишком много деталей для склейки (%d деталей, %d треугольников)" % (n, tris)
+
+    def vol(o):
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        v = abs(bm.calc_volume(signed=True))
+        bm.free()
+        return v
+
+    def bounds(lst):
+        lo, hi = Vector((1e18, 1e18, 1e18)), Vector((-1e18, -1e18, -1e18))
+        for o in lst:
+            for c in o.bound_box:
+                w = o.matrix_world @ Vector(c)
+                lo = Vector(map(min, lo, w))
+                hi = Vector(map(max, hi, w))
+        return lo, hi
+
+    want_lo, want_hi = bounds(objs)
+    max_vol = max(vol(o) for o in objs)
+
+    # у всех деталей один и тот же список материалов — тогда после объединения цвета остаются на своих местах
+    order = []
+    for o in objs:
+        m = o.data.materials[0] if o.data.materials else None
+        if m not in order:
+            order.append(m)
+    copies = []
+    col = None
+    try:
+        for o in objs:
+            c = o.copy()
+            c.data = o.data.copy()
+            m = c.data.materials[0] if c.data.materials else None
+            idx = order.index(m)
+            c.data.materials.clear()
+            for mm in order:
+                c.data.materials.append(mm)
+            for p in c.data.polygons:
+                p.material_index = idx
+            bpy.context.scene.collection.objects.link(c)
+            copies.append(c)
+        host = max(copies, key=lambda o: len(o.data.polygons))
+        col = bpy.data.collections.new("ap1_solid_parts")
+        bpy.context.scene.collection.children.link(col)
+        for c in copies:
+            if c is not host:
+                for uc in list(c.users_collection):
+                    uc.objects.unlink(c)
+                col.objects.link(c)
+        bpy.context.view_layer.update()
+        md = host.modifiers.new("Solid", "BOOLEAN")
+        md.operation = "UNION"
+        md.operand_type = "COLLECTION"
+        md.collection = col
+        md.solver = "EXACT"
+        for k in ("use_self", "use_hole_tolerant"):
+            if hasattr(md, k):
+                setattr(md, k, True)
+        bpy.context.view_layer.objects.active = host
+        with bpy.context.temp_override(object=host, active_object=host):
+            bpy.ops.object.modifier_apply(modifier=md.name)
+        for c in copies:
+            if c is not host:
+                bpy.data.objects.remove(c, do_unlink=True)
+        bpy.data.collections.remove(col)
+        col = None
+        copies = [host]
+        me = host.data
+        if not len(me.polygons):
+            raise RuntimeError("после объединения сетка пустая")
+        bm = bmesh.new()  # склеить совпавшие вершины, убрать вырожденные грани
+        bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges)
+        v = abs(bm.calc_volume(signed=True))
+        bm.to_mesh(me)
+        bm.free()
+        lo, hi = bounds([host])
+        size = max((want_hi - want_lo).length, 1e-3)
+        if (lo - want_lo).length > 0.02 * size + 0.002 or (hi - want_hi).length > 0.02 * size + 0.002:
+            raise RuntimeError("форма после объединения не совпала с исходной")
+        if v < 0.6 * max_vol:
+            raise RuntimeError("объём после объединения подозрительно мал")
+        if any(not bool(p.get("flat")) for p in (model.get("parts") or []) if isinstance(p, dict)):
+            me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+            me.update()
+            try:
+                me.set_sharp_from_angle(angle=math.radians(40))
+            except Exception:
+                pass
+        for o in objs:  # исходные детали больше не нужны
+            bpy.data.objects.remove(o, do_unlink=True)
+        return host, "ok"
+    except Exception as e:
+        for c in copies:
+            try:
+                bpy.data.objects.remove(c, do_unlink=True)
+            except Exception:
+                pass
+        if col is not None:
+            try:
+                for c in list(col.objects):
+                    bpy.data.objects.remove(c, do_unlink=True)
+                bpy.data.collections.remove(col)
+            except Exception:
+                pass
+        return None, "не вышло (%s)" % str(e)[:140]
 
 
 try:

@@ -638,7 +638,7 @@ async function loadCaps(){
 }
 function renderCaps(t){
   const el=$('capNote');if(!el)return;
-  const sl=curSlot(),who='ИИ: '+(isPro()?'<b style="color:var(--accent2)">ai-pro-1</b>'+(sl?' (мозг: '+esc(sl.model||sl.name)+')':' — <span style="color:var(--bad)">нет мозга, добавьте модель в чате</span>'):sl?'<b style="color:var(--ok)">'+esc(sl.model||sl.name)+'</b>':'нет — добавьте модель в чате');
+  const sl=curSlot(),who='ИИ: '+(isPro()?'<b style="color:var(--accent2)">ai-pro-1</b>'+(useCore()?' (свой мозг'+(sl?' · учитель: '+esc(sl.model||sl.name):'')+')':sl?' (мозг: '+esc(sl.model||sl.name)+')':' — <span style="color:var(--bad)">нет мозга, добавьте модель в чате</span>'):sl?'<b style="color:var(--ok)">'+esc(sl.model||sl.name)+'</b>':'нет — добавьте модель в чате');
   if(isPro()&&!t&&(!S.backend||!CAPS)){el.innerHTML=who+(S.backend?' · сервер не ответил — модель соберётся на устройстве':' · подключите сервер с Blender (⚙), чтобы получать ZIP');return;}
   if((S.engine||'browser')==='browser'&&!isPro()&&!t){el.innerHTML=who+' · сервер не нужен, модель собирается на этом устройстве';return;}
   if(t){el.textContent=t;return;}
@@ -705,7 +705,12 @@ async function runPro(sp){
   const st=(t,p)=>showJob({mode:'text',title,status:'running',progress:p,msg:t,acts:stop});
   try{
     if(S.backend&&!CAPS)loadCaps();
-    const r=await proDesign(sp,{ctl:job,onSt:st}),ap=r.model,name=String(ap.title||sp.prompt).slice(0,40);
+    let r;
+    if(useCore()){await loadLib();const f=coreFind(sp.prompt),mods=parseMods(sp.prompt,f?new Set([...f.T]):null);
+      if(f){st('ai-pro-1 собирает по своей памяти…',20);r=coreBuild({title:f.title,core:{id:f.id,ops:mods.ops}});}
+      else if(!teacher())throw new Error('Такого предмета я пока не знаю. Знаю: '+knownList().slice(0,16).join(', ')+'. Новые показывает «учитель» (⚙).');}
+    if(!r)r=await proDesign(sp,{ctl:job,onSt:st});
+    const ap=r.model,name=String(ap.title||sp.prompt).slice(0,40);
     r.g.name=name;setModel(r.g,name);lastPro={id:Date.now().toString(36),title:name,prompt:sp.prompt,ap1:ap};
     addHist({name,kind:PRO,ap1:ap,prompt:sp.prompt,spec:sp});
     let dl='',note='';
@@ -716,7 +721,7 @@ async function runPro(sp){
         if(j.status!=='done')throw new Error(j.error||'ошибка на сервере');dl=new URL(j.zip_url||j.result_url,normB(S.backend)).href;}
       catch(e){if(job.stop)throw e;note='\nZIP не собран: '+e.message.split('\n')[0];}
     }else note=S.backend?'\nBlender недоступен — модель собрана на устройстве':'';
-    showJob({mode:'text',title,status:'done',progress:100,msg:'Готово · '+groupStats(r.g).triangles.toLocaleString('ru-RU')+' треуг. · мозг ≈ '+fmtK(r.tokens)+' ток.'+note+proInfo(r),
+    showJob({mode:'text',title,status:'done',progress:100,msg:'Готово · '+groupStats(r.g).triangles.toLocaleString('ru-RU')+' треуг. · '+(r.own?'свой мозг, 0 токенов':'мозг ≈ '+fmtK(r.tokens)+' ток.')+note+proInfo(r),
       acts:(dl?'<a class="b pri" href="'+esc(dl)+'" download>⇩ ZIP</a>':'')+'<button class="b" data-j="like">👍</button><button class="b" data-j="ap1">AP1</button><button class="b" data-j="again">Ещё вариант</button>'});
   }catch(e){let m=e.message;if(/fetch|Load failed|NetworkError/i.test(m)&&S.backend)m=await diag();showJob({mode:'text',title,status:'error',progress:0,msg:m});}
   finally{$('genBtn').disabled=false;job=null;}
@@ -809,10 +814,10 @@ function openCfg(){
   const m=$('modal');m.classList.remove('hidden');
   const ss=slots(),opt=(id,t,sel)=>`<option value="${esc(id)}" ${sel?'selected':''}>${esc(t)}</option>`,br=brain();
   m.innerHTML=`<div class="card"><h3>ai-pro-1 — твой ИИ</h3>
-  <p>Разговаривает и проектирует 3D-модели из деталей (формат AP1), сам их проверяет и отправляет в Blender. Думает с помощью «мозга» — любой модели из твоих слотов. Учится на эталонной библиотеке, на моделях с 👍 и на замечаниях 👎.</p>
+  <p>Разговаривает и собирает 3D-модели (формат AP1), сам их проверяет и отправляет в Blender. <b>Свой мозг</b> работает прямо на устройстве: понимает просьбы, достаёт предмет из своей памяти и меняет его — токены не тратятся. Учится на эталонной библиотеке и на моделях с 👍. Чужой ИИ нужен только как необязательный «учитель» для совсем новых предметов.</p>
   <div class="row2"><div><div class="lab">Чат ведёт</div><select class="sel" id="cSlot" style="width:100%;max-width:none">${opt(PRO,'ai-pro-1 · мой ИИ',isPro())+ss.map(x=>opt(x.id,x.name+(x.model?' · '+x.model:''),x.id===S.slotId)).join('')}</select></div>
-  <div><div class="lab">Мозг ai-pro-1</div><select class="sel" id="cBrain" style="width:100%;max-width:none">${ss.length?ss.map(x=>opt(x.id,x.name+(x.model?' · '+x.model:''),br&&x.id===br.id)).join(''):'<option value="">нет моделей — добавьте в чате</option>'}</select></div></div>
-  <div class="lab">Запасной мозг — если у основного кончились токены или он не отвечает</div><select class="sel" id="cBrain2" style="width:100%;max-width:none">${opt('','— нет —',!S.brain2Id)+ss.map(x=>opt(x.id,x.name+(x.model?' · '+x.model:''),x.id===S.brain2Id)).join('')}</select>
+  <div><div class="lab">Мозг ai-pro-1</div><select class="sel" id="cBrain" style="width:100%;max-width:none">${opt(CORE,'🧠 Свой мозг — на устройстве, без токенов',S.brainId===CORE)+ss.map(x=>opt(x.id,'Чужой ИИ: '+x.name+(x.model?' · '+x.model:''),S.brainId!==CORE&&br&&x.id===br.id)).join('')}</select></div></div>
+  <div class="lab">Учитель / запасной мозг (необязательно) — чужой ИИ: показывает мне новые предметы, а если основной мозг упрётся в токены — подменяет его</div><select class="sel" id="cBrain2" style="width:100%;max-width:none">${opt('','— нет —',!S.brain2Id)+ss.map(x=>opt(x.id,x.name+(x.model?' · '+x.model:''),x.id===S.brain2Id)).join('')}</select>
   <div class="note" id="memNote" style="text-align:left">${memNote()}</div>
   <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="b" data-c="ds">⇩ Датасет (JSONL)</button><button class="b" data-c="memclr">Очистить память</button></div>
   <div style="border-top:1px solid var(--border);margin:16px 0 12px"></div>
@@ -842,7 +847,7 @@ $('modal').onclick=async e=>{
 };
 $('cfgBtn').onclick=openCfg;
 const memNote=()=>{const s=MEM.stats;return 'Выучено моделей (👍): <b>'+MEM.models.length+'</b> · замечаний: <b>'+MEM.lessons.length+'</b> · собрано всего: <b>'+(s.built||0)+'</b>'+(LIB?' · эталонов в библиотеке: <b>'+LIB.length+'</b>':'')+
-  '<br>Мозг потратил: <b>'+fmtK((s.tin||0)+(s.tout||0))+'</b> токенов (запросы '+fmtK(s.tin)+' · ответы '+fmtK(s.tout)+')'+(s.mn?' · в среднем на модель ≈ <b>'+fmtK(s.mt/s.mn)+'</b>':'')+
+  (s.own?'<br>Собрано своим мозгом (0 токенов): <b>'+s.own+'</b>':'')+'<br>Чужой ИИ потратил: <b>'+fmtK((s.tin||0)+(s.tout||0))+'</b> токенов (запросы '+fmtK(s.tin)+' · ответы '+fmtK(s.tout)+')'+(s.mn?' · в среднем на модель ≈ <b>'+fmtK(s.mt/s.mn)+'</b>':'')+
   '<br>Токены тратит мозг у своего провайдера; когда баланс кончится, ai-pro-1 переключится на запасной мозг. Память хранится на этом устройстве. Датасет — чтобы потом дообучить свою модель и сделать API.';};
 
 // ---------- AP1: формат моделей ai-pro-1. Точный порт ap1_geom.py — в браузере та же геометрия, что и в Blender ----------
@@ -949,7 +954,7 @@ const AP1G=(()=>{
     if(!meshes.length)throw new Error('AP1: ни одна деталь не построилась. '+errors.slice(0,5).join('; '));
     return {meshes,errors};}
   const hex=(h,d=[.6,.6,.6])=>{h=String(h||'').trim().replace(/^#/,'');if(h.length===3)h=h.split('').map(c=>c+c).join('');const v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);return v.every(x=>isFinite(x))&&h.length>=6?v:d;};
-  return {build,hex,num,nrm,cross,sub,dot,add};
+  return {build,hex,num,nrm,cross,sub,dot,add,euler,vec};
 })();
 // AP1 → three.js: одна деталь (со всеми копиями) = один меш; нормали как в Blender (гладко с острыми рёбрами > 40°)
 function ap1Tri(V,f,n){
@@ -988,9 +993,16 @@ function buildAP1(model){
     const mt=new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(...AP1G.hex(m.color),THREE.SRGBColorSpace),metalness:c01(AP1G.num(m.metal,0)),roughness:c01(AP1G.num(m.rough,.6)),side:THREE.DoubleSide});
     if(m.emissive){mt.emissive=new THREE.Color().setRGB(...AP1G.hex(m.emissive,[0,0,0]),THREE.SRGBColorSpace);mt.emissiveIntensity=1.2;}
     mt.name=id;return mats[id]=mt;};
-  const by=new Map();meshes.forEach(m=>{if(!by.has(m.part))by.set(m.part,[]);by.get(m.part).push(m);});
+  // одна цельная модель: все детали сливаются в одну сетку (один объект), материалы — группами
+  const by=new Map();meshes.forEach(m=>{const k=String(m.mat);if(!by.has(k))by.set(k,[]);by.get(k).push(m);});
   const g=new THREE.Group();g.name=String(model.title||'ai-pro-1');
-  for(const list of by.values()){const me=new THREE.Mesh(ap1Geo(list),mat(list[0].mat));me.name=list[0].name;g.add(me);}
+  const parts=[],groups=[],mlist=[];let cnt=0;
+  for(const [k,list] of by){const ge=ap1Geo(list),n=ge.attributes.position.count;parts.push(ge);groups.push([cnt,n,mlist.length]);mlist.push(mat(k));cnt+=n;}
+  const cat=(nm,sz)=>{const o=new Float32Array(cnt*sz);let at=0;for(const ge of parts){o.set(ge.attributes[nm].array,at);at+=ge.attributes[nm].array.length;}return o;};
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(cat('position',3),3));
+  geo.setAttribute('normal',new THREE.BufferAttribute(cat('normal',3),3));geo.setAttribute('uv',new THREE.BufferAttribute(cat('uv',2),2));
+  groups.forEach(x=>geo.addGroup(x[0],x[1],x[2]));
+  const me=new THREE.Mesh(geo,mlist.length===1?mlist[0]:mlist);me.name=g.name;g.add(me);
   const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const m of meshes)for(const v of m.verts)for(let k=0;k<3;k++){if(v[k]<lo[k])lo[k]=v[k];if(v[k]>hi[k])hi[k]=v[k];}
   g.userData.check={errors,floating:ap1Floating(meshes),lo,hi};
   return g;
@@ -1004,7 +1016,10 @@ const PRO='ai-pro-1',MEMKEY='aipro1_v1';
 const MEM=Object.assign({models:[],lessons:[],stats:{built:0}},load(MEMKEY,{}));
 const saveMem=()=>{for(;;){try{localStorage.setItem(MEMKEY,JSON.stringify(MEM));return;}catch(e){if(MEM.models.length<5)return;MEM.models.pop();}}};
 const isPro=()=>S.slotId===PRO;
-const brain=()=>{const ss=slots();return ss.find(s=>s.id===S.brainId)||ss[0]||null;};
+const CORE='core';// свой мозг ai-pro-1: работает на устройстве, без внешнего ИИ
+const useCore=()=>isPro()&&S.brainId===CORE;
+const teacher=()=>{const ss=slots();return S.brain2Id?ss.find(s=>s.id===S.brain2Id&&s.url&&s.key)||null:null;};
+const brain=()=>{const ss=slots();if(S.brainId===CORE)return teacher();return ss.find(s=>s.id===S.brainId)||ss[0]||null;};
 let LIB=null;
 async function loadLib(){if(LIB)return LIB;try{const r=await fetch('ai-pro-1/library.json',{cache:'no-cache'});LIB=r.ok?((await r.json()).models||[]):[];}catch(e){LIB=[];}return LIB;}
 const STOP=new Set(['the','and','with','for','from','that','this','its','для','или','как','что','это','над','под','при','без']);
@@ -1100,11 +1115,7 @@ async function proDesign(sp,o){
   for(let t=0;t<2;t++){
     if(o.ctl&&o.ctl.stop)throw new Error('Отменено');
     problem='';
-    try{const model=parseAP1(ans),fixes=ap1Tidy(model);let g=buildAP1(model),c=g.userData.check;
-      // низ модели — на землю (если нет зеркала по Y, которое зависит от положения)
-      if(Math.abs(c.lo[1])>.003&&!model.parts.some(p=>/y/i.test(String(p.mirror||'')))){const dy=c.lo[1];
-        model.parts.forEach(p=>{const v=Array.isArray(p.pos)?p.pos.slice(0,3).map(x=>+x||0):[0,0,0];while(v.length<3)v.push(0);v[1]=+(v[1]-dy).toFixed(4);p.pos=v;});
-        g=buildAP1(model);c=g.userData.check;fixes.push('поставил на землю');}
+    try{const model=parseAP1(ans),{g,c,fixes}=ap1Finalize(model);
       const sz=[0,1,2].map(k=>c.hi[k]-c.lo[k]),mx=Math.max(...sz),H=+sp.height_m||0;let soft='';
       if(!o.prev&&H>0&&mx>0&&(mx>H*3||mx<H/3))soft+='Размер модели '+sz.map(v=>v.toFixed(2)).join(' × ')+' м, а наибольший размер должен быть около '+H+' м — проверь масштаб (всё в метрах). ';
       if(model.parts.length>80)soft+='Слишком много деталей ('+model.parts.length+'): убери лишнее, повторы делай через array/mirror/radial. ';
@@ -1124,7 +1135,15 @@ async function proDesign(sp,o){
   const s=MEM.stats;s.built=(s.built||0)+1;s.mt=(s.mt||0)+best.tokens;s.mn=(s.mn||0)+1;saveMem();
   return best;
 }
-// самопроверка без ИИ: убрать точные дубли деталей (одна и та же деталь дважды на одном месте)
+// самопроверка без ИИ: дубли → долой, низ модели → на землю; возвращает собранную группу
+function ap1Finalize(model){
+  const fixes=ap1Tidy(model);let g=buildAP1(model),c=g.userData.check;
+  if(Math.abs(c.lo[1])>.003&&!model.parts.some(p=>/y/i.test(String(p.mirror||'')))){const dy=c.lo[1];
+    model.parts.forEach(p=>{const v=Array.isArray(p.pos)?p.pos.slice(0,3).map(x=>+x||0):[0,0,0];while(v.length<3)v.push(0);v[1]=+(v[1]-dy).toFixed(4);p.pos=v;});
+    g=buildAP1(model);c=g.userData.check;fixes.push('поставил на землю');}
+  return {g,c,fixes};
+}
+// убрать точные дубли деталей (одна и та же деталь дважды на одном месте)
 function ap1Tidy(model){
   const fixes=[];if(!Array.isArray(model.parts))return fixes;
   const seen=new Set(),out=[];let n=0;
@@ -1137,7 +1156,8 @@ function ap1Tidy(model){
 function proLike(item){
   if(!item||!item.ap1)return;
   MEM.models=MEM.models.filter(x=>x.id!==item.id);
-  MEM.models.unshift({id:item.id,title:item.title,prompt:item.prompt,tags:[...toks(item.title+' '+item.prompt)],ap1:item.ap1,t:Date.now()});
+  const base=item.src&&coreById(item.src),bt=base&&base.e?(base.e.tags||[]).concat([base.title]):[];
+  MEM.models.unshift({id:item.id,title:item.title,prompt:item.prompt,tags:[...toks(item.title+' '+item.prompt+' '+bt.join(' '))],ap1:item.ap1,t:Date.now()});
   MEM.models=MEM.models.slice(0,60);saveMem();toast('ai-pro-1 запомнил эту модель и будет на неё равняться');
 }
 function proLesson(text,title){MEM.lessons.unshift({t:Date.now(),text:String(text).slice(0,300),title});MEM.lessons=MEM.lessons.slice(0,30);saveMem();}
@@ -1146,6 +1166,167 @@ async function exportDataset(){
   const rows=(LIB||[]).concat(MEM.models).map(e=>JSON.stringify({messages:[{role:'system',content:sys},{role:'user',content:'Сделай модель: '+e.prompt},{role:'assistant',content:'```json\n'+JSON.stringify(e.ap1)+'\n```'}]}));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')+'\n'],{type:'application/jsonl'}));a.download='ai-pro-1-dataset.jsonl';a.click();
   toast('Датасет: '+rows.length+' примеров');
+}
+
+// ---------- Свой мозг ai-pro-1 (core): понимает просьбу, достаёт предмет из своей памяти и меняет его. Без внешнего ИИ и токенов ----------
+const nrmT=s=>String(s||'').toLowerCase().replace(/ё/g,'е');
+const wordsOf=s=>nrmT(s).match(/[a-zа-я]+|\d+(?:[.,]\d+)?/g)||[];
+const CSTOP=new Set(['сделай','создай','нужен','нужна','нужно','хочу','модель','пожалуйста','давай','можешь','сгенерируй','нарисуй','надо','мне','пока','пусть','make','create','model','please','generate','build','need','want','give','один','одну','одна','такой','такую','вот','мой','мою','еще','это','эту','этот','смоделируй','покажи','сделать','создать'].map(w=>w.slice(0,4)));
+const CMD=/^(сделай|создай|сгенерируй|нарисуй|построй|смоделируй|покажи|хочу|давай|мне нужн\S*|нужн\S*|пожалуйста|make|create|generate|build|give me|i want|please)\s+/;
+const stripCmd=t=>{t=nrmT(t).trim();for(let i=0;i<3;i++)t=t.replace(CMD,'');return t;};
+const CATTR=/^(крас|борд|оран|желт|зеле|сала|голу|сини|синя|сине|синю|синь|фиол|розо|черн|белы|бела|бело|белу|серы|сера|серо|серу|кори|бирю|золо|сере|хром|желе|мета|стал|медн|брон|дере|каме|ржав|плас|рези|кожа|алма|крис|свет|неон|боль|мале|длин|коро|высо|низк|широ|толс|тонк|огро|круп|мелк|глад|лоуп|детал|gold|silv|iron|stee|wood|ston|rust|red|blue|gree|yell|blac|whit|gray|grey|big|smal|long|shor)/;
+const COLORS=[['красн','#b3262a','красный'],['бордов','#6d1a22','бордовый'],['оранж','#d9731f','оранжевый'],['желт','#d8b62a','жёлтый'],['зелен','#3f7d3a','зелёный'],['салат','#8fc24a','салатовый'],['голуб','#5aa7d6','голубой'],['син','#2b4fa3','синий'],['фиолет','#6b3fa0','фиолетовый'],['розов','#e07aa0','розовый'],['черн','#1c1c1e','чёрный'],['бел','#e8e6e0','белый'],['сер','#7d7f82','серый'],['коричн','#6b4428','коричневый'],['бирюз','#2bb3a3','бирюзовый'],
+  ['red','#b3262a','красный'],['orange','#d9731f','оранжевый'],['yellow','#d8b62a','жёлтый'],['green','#3f7d3a','зелёный'],['blue','#2b4fa3','синий'],['purple','#6b3fa0','фиолетовый'],['pink','#e07aa0','розовый'],['black','#1c1c1e','чёрный'],['white','#e8e6e0','белый'],['gray','#7d7f82','серый'],['grey','#7d7f82','серый'],['brown','#6b4428','коричневый']];
+const CEND=/^(|(ев|ов)?(ый|ий|ой|ей|ая|яя|ое|ее|ую|юю|ого|его|ому|ым|им|ом|ем|ые|ие|ых|их|ыми|ими))$/;
+const MATP=[['золот',{color:'#d4af37',metal:1,rough:.28},'золото'],['gold',{color:'#d4af37',metal:1,rough:.28},'золото'],['серебр',{color:'#c9ccd1',metal:1,rough:.25},'серебро'],['silver',{color:'#c9ccd1',metal:1,rough:.25},'серебро'],['хром',{color:'#dfe3e8',metal:1,rough:.12},'хром'],
+  ['желез',{color:'#5d6166',metal:.85,rough:.45},'железо','iron'],['iron',{color:'#5d6166',metal:.85,rough:.45},'железо','iron'],['металл',{color:'#6b7076',metal:.85,rough:.4},'металл','iron'],['metal',{color:'#6b7076',metal:.85,rough:.4},'металл','iron'],['сталь',{color:'#8a8f96',metal:.9,rough:.35},'сталь','steel'],['стальн',{color:'#8a8f96',metal:.9,rough:.35},'сталь','steel'],['steel',{color:'#8a8f96',metal:.9,rough:.35},'сталь','steel'],
+  ['медн',{color:'#b87333',metal:1,rough:.35},'медь'],['бронз',{color:'#9c6b30',metal:1,rough:.4},'бронза'],['дерев',{color:'#8a5a35',metal:0,rough:.85},'дерево','wood'],['wood',{color:'#8a5a35',metal:0,rough:.85},'дерево','wood'],['камен',{color:'#85827c',metal:0,rough:1},'камень','stone'],['камн',{color:'#85827c',metal:0,rough:1},'камень','stone'],['stone',{color:'#85827c',metal:0,rough:1},'камень','stone'],
+  ['ржав',{color:'#8a4b2a',metal:.4,rough:.9},'ржавчина','rust'],['rusty',{color:'#8a4b2a',metal:.4,rough:.9},'ржавчина','rust'],['пластик',{metal:0,rough:.45},'пластик'],['plastic',{metal:0,rough:.45},'пластик'],['резин',{color:'#1d1d1d',metal:0,rough:.95},'резина','rubber'],['кожан',{color:'#5a3a22',metal:0,rough:.8},'кожа','leather'],
+  ['алмаз',{color:'#9fe3ff',metal:.1,rough:.05},'алмаз'],['diamond',{color:'#9fe3ff',metal:.1,rough:.05},'алмаз'],['кристал',{color:'#8fd3ff',metal:.1,rough:.05,emissive:'#2a6a88'},'кристалл'],['светящ',{glow:1},'свечение'],['неон',{glow:1},'неон'],['glow',{glow:1},'свечение']];
+const PARTS=[[['рукоят','рукоя','ручк','черен'],['handle','grip'],'рукоять'],[['ствол'],['barrel'],'ствол'],[['приклад'],['stock','butt'],'приклад'],[['магазин','рожок','рожк'],['magazine'],'магазин'],[['лезви','клинок','клинк'],['blade'],'лезвие'],
+  [['гард','перекрест'],['guard'],'гарда'],[['голов','набалдаш'],['head','pommel'],'голова'],[['крышк'],['lid','cap'],'крышка'],[['колес'],['wheel'],'колёса'],[['ножк'],['leg'],'ножки'],[['сиден'],['seat'],'сиденье'],[['спинк'],['back'],'спинка'],
+  [['доск','досок'],['plank','board'],'доски'],[['обруч','кольц'],['hoop','ring','band'],'обручи'],[['уголк','угол'],['corner'],'уголки'],[['петл'],['hinge'],'петли'],[['замок','защелк'],['lock','latch'],'замок'],[['прицел','мушк'],['sight'],'прицел'],
+  [['курок','спуск'],['trigger'],'спуск'],[['скоб'],['guard'],'скоба'],[['дул','тормоз','глушит'],['muzzle'],'дуло'],[['дымоход','труб'],['chimney','pipe','tube'],'труба'],[['огон','огн','плам'],['fire','flame'],'огонь'],[['бревн','полен'],['log'],'брёвна'],
+  [['верев','тетив'],['rope','string','lashing'],'верёвка'],[['волос','причес'],['hair'],'волосы'],[['глаз'],['eye'],'глаза'],[['нос'],['nose'],'нос'],[['рубаш','футбол','майк','куртк','кофт'],['shirt','torso'],'одежда'],[['штан','брюк','джинс'],['pants'],'штаны'],
+  [['обув','ботин','кроссов','сапог'],['shoe'],'обувь'],[['рук','кист'],['arm','hand'],'руки'],[['ног'],['leg','shoe'],'ноги'],[['тел','корпус','коробк'],['body','torso','frame','receiver'],'корпус'],[['экран','диспле'],['screen'],'экран'],[['камер','объектив'],['camera','lens'],'камера'],
+  [['стрел','болт'],['arrow','bolt'],'стрела'],[['плеч'],['limb'],'плечи'],[['кратер'],['crater'],'кратеры'],[['заклеп'],['rivet'],'заклёпки'],[['шип'],['spike'],'шипы'],[['handle','grip'],['handle','grip'],'рукоять'],[['barrel'],['barrel'],'ствол'],[['stock'],['stock','butt'],'приклад'],[['blade'],['blade'],'лезвие']];
+const partOf=w=>{for(const P of PARTS)if(P[0].some(s=>w.startsWith(s)))return P;return null;};
+const VARY=/ещ[её]\s*(один\s*)?(вариант|раз)|друг(ой|ую)\s*вариант|по-?другому|another|variant/;
+// разобрать изменения: размер, цвет, материал, «без …», стиль
+function parseMods(text,skip){
+  const t=nrmT(text),w=wordsOf(t),ops=[],desc=[],sk=x=>skip&&skip.has(String(x).slice(0,4));
+  const near=i=>{for(const j of [i+1,i-1,i+2,i-2]){const P=w[j]&&partOf(w[j]);if(P)return P;}return null;};
+  w.forEach((x,i)=>{
+    if(sk(x))return;
+    const mp=MATP.find(m=>x.startsWith(m[0]));
+    if(mp){const P=near(i);ops.push({op:'mat',keys:P?P[1]:null,mat:mp[1],kind:mp[3]||''});desc.push((P?P[2]+' — ':'')+mp[2]);return;}
+    const c=COLORS.find(m=>x.startsWith(m[0])&&CEND.test(x.slice(m[0].length)));
+    if(c){const P=near(i);ops.push({op:'color',keys:P?P[1]:null,hex:c[1]});desc.push((P?P[2]+' — ':'')+c[2]);}
+  });
+  // без …, убери …
+  w.forEach((x,i)=>{if(!/^(без|убер|убра|удал|without|remove)/.test(x))return;const keys=[],names=[];
+    for(let j=i+1;j<w.length&&j<i+6;j++){if(/^(и|а|,|the|and)$/.test(w[j]))continue;const P=partOf(w[j]);if(!P)break;
+      const nx=w[j+1]||'';if(j>i+1&&(COLORS.some(c=>nx.startsWith(c[0]))||MATP.some(c=>nx.startsWith(c[0]))))break;// «без прицела и приклад чёрный» — приклад уже новая просьба
+      keys.push(...P[1]);names.push(P[2]);}
+    if(keys.length){ops.push({op:'remove',keys});desc.push('без: '+names.join(', '));}});
+  // размер в метрах
+  const sm=/(\d+(?:[.,]\d+)?)\s*(сантиметр[а-я]*|см|миллиметр[а-я]*|мм|метр[а-я]*|м|cm|mm|m)(?![a-zа-я])/.exec(t);
+  if(sm){let v=parseFloat(sm[1].replace(',','.'));const u=sm[2];if(/^(с|cm)/.test(u))v/=100;else if(/^(ми|mm|мм)/.test(u))v/=1000;
+    if(v>0.005&&v<500){const dim=/высот|высок|рост|tall|high/.test(t)?'y':/ширин|wide/.test(t)?'x':'long';ops.push({op:'size',dim,m:v});desc.push((dim==='y'?'высота ':dim==='x'?'ширина ':'размер ')+(+v.toFixed(3))+' м');}}
+  // во сколько раз / больше-меньше
+  const NUM={два:2,две:2,три:3,четыре:4,пять:5,полтора:1.5};
+  const REL=[[/^(больше|крупнее|побольше|огромн|big|bigger|larger)/,'all',1.4,'больше'],[/^(меньше|мельче|поменьше|маленьк|small|smaller)/,'all',.7,'меньше'],[/^(длиннее|подлиннее|longer)/,'long',1.3,'длиннее'],[/^(короче|покороче|shorter)/,'long',.77,'короче'],
+    [/^(выше|повыше|taller)/,'y',1.3,'выше'],[/^(ниже|пониже)/,'y',.77,'ниже'],[/^(шире|пошире|wider)/,'x',1.3,'шире'],[/^(толще|потолще|thicker)/,'thick',1.3,'толще'],[/^(тоньше|потоньше|thinner)/,'thick',.77,'тоньше']];
+  w.forEach((x,i)=>{const r=REL.find(q=>q[0].test(x));if(!r||/^детал/.test(w[i+1]||''))return;
+    let k=r[2];if(w[i-1]&&/^раз/.test(w[i-1])&&w[i-2]){const n=NUM[w[i-2]]||parseFloat(String(w[i-2]).replace(',','.'));if(n>1)k=r[2]>1?n:1/n;}
+    if(sm&&r[1]==='all')return;ops.push({op:'scale',axis:r[1],k});desc.push(r[3]+(k!==r[2]?' ×'+(+(k>1?k:1/k).toFixed(2)):''));});
+  if(/low-?poly|лоу-?поли|низкополиг|угловат/.test(t)){ops.push({op:'lowpoly'});desc.push('low-poly');}
+  else if(/гладк|высокополиг|smooth|high-?poly|детальн/.test(t)){ops.push({op:'smooth'});desc.push('гладкая');}
+  return {ops,desc};
+}
+// найти предмет в своей памяти: библиотека + модели с 👍
+function coreFind(text){
+  const q=wordsOf(stripCmd(text)).filter(w=>w.length>2&&!STOP.has(w)&&!CSTOP.has(w.slice(0,4))&&!/^\d/.test(w));if(!q.length)return null;
+  // слова считаются одним словом, если у них общее начало (калаш/калашом, печь/печка), но «космический» ≠ «космос»
+  const same=(a,b)=>{a=a.replace(/[ьй]$/,'');b=b.replace(/[ьй]$/,'');let k=0;const n=Math.min(a.length,b.length);while(k<n&&a[k]===b[k])k++;return k>=4||(k>=3&&k===n);};
+  const pool=(LIB||[]).map(e=>({id:e.id,title:e.title,e,txt:e.title+' '+(e.tags||[]).join(' ')}))
+    .concat(MEM.models.filter(m=>m.ap1).map(m=>({id:'mem:'+m.id,title:m.title,e:m,mem:1,txt:m.title+' '+(m.prompt||'')+' '+(m.tags||[]).join(' ')})));
+  let best=null;
+  for(const c of pool){const W=[...new Set(wordsOf(c.txt))],TW=wordsOf(c.title);let s=0,noun=0;
+    for(const w of q)if(W.some(x=>same(w,x))){if(CATTR.test(w.slice(0,4))||(w.length>=6&&/(ый|ий|ой|ая|яя|ое|ее|ую|юю)$/.test(w)))s+=.4;/* прилагательное само предмет не определяет: «космический корабль» ≠ луна */else{s+=1;noun++;if(TW.some(x=>same(w,x)))s+=.5;}}
+    if(!noun)continue;if(!best||s>best.s)best={s,c};}
+  if(!best||best.s<1)return null;const c=best.c;
+  return Object.assign({T:toks(c.txt)},c);
+}
+const coreById=id=>String(id||'').startsWith('mem:')?(()=>{const m=MEM.models.find(x=>'mem:'+x.id===id);return m&&{id,title:m.title,e:m};})():(()=>{const e=(LIB||[]).find(x=>x.id===id);return e&&{id,title:e.title,e};})();
+function coreSimilar(text){const qs=nrmT(text);for(const [re,ids] of CATS)if(re.test(qs))for(const id of ids){const c=coreById(id);if(c)return c;}return null;}
+const MATRU={wood:'дерево',wood_dark:'тёмное дерево',wood_light:'светлое дерево',wood_red:'дерево',iron:'железо',iron_dark:'тёмный металл',rust:'ржавый металл',steel:'сталь',leather:'кожа',cloth:'ткань',rope:'верёвка',stone:'камень',stone_dark:'тёмный камень',fire:'огонь',fire_core:'огонь',ash:'зола',ember:'угли',tape:'изолента',straw:'солома',moss:'мох',polymer:'пластик',rubber:'резина',bag:'ткань',skin:'кожа',shirt:'рубашка',pants:'штаны',hair:'волосы',titanium:'титан',glass:'стекло',lens:'линзы',moon:'лунный грунт',feather:'перья'};
+const PARTRU=[['barrel','ствол'],['stock','приклад'],['magazine','магазин'],['grip','рукоять'],['handle','рукоять'],['blade','лезвие'],['guard','гарда/скоба'],['trigger','спуск'],['sight','прицел'],['receiver','ствольная коробка'],['head','голова'],['lid','крышка'],['plank','доски'],['board','доски'],['hoop','обручи'],['corner','уголки'],['hinge','петли'],['leg','ножки'],['top','столешница'],['wheel','колёса'],['door','дверь'],['frame','рама'],['log','брёвна'],['stone','камни'],['fire','огонь'],['rope','верёвка'],['string','тетива'],['limb','плечи'],['bolt','болт'],['arrow','стрела'],['torso','торс'],['arm','руки'],['hair','волосы'],['screen','экран'],['lens','камера'],['body','корпус'],['crater','кратеры'],['chimney','труба'],['rivet','заклёпки'],['spike','шипы'],['muzzle','дульный тормоз'],['pump','цевьё'],['drum','барабан'],['slide','затвор'],['wall','стена'],['shelf','полка']];
+const partsRu=ap=>{const o=[];for(const p of ap.parts||[]){const n=String(p.name||'').toLowerCase(),r=PARTRU.find(x=>n.includes(x[0]));const v=r?r[1]:n.replace(/_/g,' ');if(v&&!o.includes(v))o.push(v);}return o.slice(0,10);};
+function apBounds(ap){try{const {meshes}=AP1G.build(ap),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const m of meshes)for(const v of m.verts)for(let k=0;k<3;k++){if(v[k]<lo[k])lo[k]=v[k];if(v[k]>hi[k])hi[k]=v[k];}return {lo,hi,size:[0,1,2].map(k=>hi[k]-lo[k]),meshes};}catch(e){return null;}}
+// масштаб модели по осям мира: точно для деталей без поворота, приблизительно — для повёрнутых
+function scaleModel(ap,s){const uni=Math.abs(s[0]-s[1])<1e-9&&Math.abs(s[1]-s[2])<1e-9;
+  for(const p of ap.parts){const pos=AP1G.vec(p.pos),sc=AP1G.vec(p.scale,[1,1,1]);p.pos=pos.map((v,i)=>+(v*s[i]).toFixed(5));
+    let ls;if(uni)ls=[s[0],s[0],s[0]];else{const r=AP1G.vec(p.rot);if(!r[0]&&!r[1]&&!r[2])ls=s;else{const R=AP1G.euler(r);ls=[0,1,2].map(j=>Math.hypot(R[0][j]*s[0],R[1][j]*s[1],R[2][j]*s[2]));}}
+    p.scale=sc.map((v,i)=>+(v*ls[i]).toFixed(5));
+    if(p.array&&typeof p.array==='object'&&p.array.offset)p.array.offset=AP1G.vec(p.array.offset).map((v,i)=>+(v*s[i]).toFixed(5));
+    if(p.bevel)p.bevel=+(p.bevel*Math.min(...s)).toFixed(5);}}
+function dominantMat(ap,B){const a={};for(const m of (B||apBounds(ap)||{meshes:[]}).meshes){const mt=(ap.materials||{})[m.mat]||{};if(mt.emissive)continue;const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+  for(const v of m.verts)for(let k=0;k<3;k++){if(v[k]<lo[k])lo[k]=v[k];if(v[k]>hi[k])hi[k]=v[k];}const d=[0,1,2].map(k=>hi[k]-lo[k]);a[m.mat]=(a[m.mat]||0)+d[0]*d[1]+d[1]*d[2]+d[0]*d[2];}
+  return Object.keys(a).sort((x,y)=>a[y]-a[x])[0];}
+function editMat(ap,keys,fn){ap.materials=ap.materials||{};const P=ap.parts;
+  const hit=p=>keys.some(k=>String(p.name||'').toLowerCase().includes(k)||String(p.mat||'').toLowerCase().includes(k));
+  let tg=keys?P.filter(hit):[];if(!tg.length){const d=dominantMat(ap);tg=P.filter(p=>p.mat===d);}
+  for(const id of new Set(tg.map(p=>p.mat))){const m=fn(Object.assign({},ap.materials[id]||{}),id);if(!m)continue;
+    if(P.filter(p=>p.mat===id).every(p=>tg.includes(p)))ap.materials[id]=m;
+    else{let i=2;while(ap.materials[id+'_'+i])i++;ap.materials[id+'_'+i]=m;tg.filter(p=>p.mat===id).forEach(p=>p.mat=id+'_'+i);}}}
+function applyOps(ap,ops){
+  const notes=[];
+  for(const o of ops||[]){
+    if(o.op==='color')editMat(ap,o.keys,m=>(m.color=o.hex,m.emissive&&(m.emissive=o.hex),m));
+    else if(o.op==='mat')editMat(ap,o.keys,(m,id)=>{if(!o.keys&&o.kind&&id.includes(o.kind))return null;
+      if(o.mat.glow){m.emissive=m.color||'#ffffff';m.emit_strength=2;return m;}const n=Object.assign(m,o.mat);if(!o.mat.color)n.color=m.color;delete n.glow;return n;});
+    else if(o.op==='remove'){const keep=ap.parts.filter(p=>!o.keys.some(k=>String(p.name||'').toLowerCase().includes(k)));if(keep.length===ap.parts.length)notes.push('у модели нет такой детали ('+o.keys[0]+')');else if(keep.length)ap.parts=keep;}
+    else if(o.op==='lowpoly')ap.parts.forEach(p=>{p.flat=true;if(!['box','cube','extrude'].includes(p.type))p.seg=Math.max(5,Math.round((+p.seg||16)*.55));});
+    else if(o.op==='smooth')ap.parts.forEach(p=>{delete p.flat;if(!['box','cube','extrude'].includes(p.type))p.seg=Math.min(48,Math.round((+p.seg||16)*1.5));});
+    else if(o.op==='scale'||o.op==='size'){const B=apBounds(ap);if(!B)continue;const d=B.size,L=d.indexOf(Math.max(...d)),s=[1,1,1];
+      if(o.op==='size'){const ax=o.dim==='y'?1:o.dim==='x'?0:L,k=o.m/Math.max(1e-6,d[ax]);s.fill(k);}
+      else if(o.axis==='all')s.fill(o.k);else if(o.axis==='long')s[L]=o.k;else if(o.axis==='y')s[1]=o.k;else if(o.axis==='x')s[L===0?2:0]=o.k;
+      else if(o.axis==='thick')[0,1,2].forEach(i=>{if(i!==L)s[i]=o.k;});
+      scaleModel(ap,s);}
+  }
+  return notes;
+}
+// «ещё вариант»: немного другие пропорции и оттенки
+function varyModel(ap,seed){let x=(seed|0)||1;const rnd=()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return ((x>>>0)%10000)/10000;};
+  const k=1+(rnd()-.5)*.16;scaleModel(ap,[k*(1+(rnd()-.5)*.12),k*(1+(rnd()-.5)*.16),k*(1+(rnd()-.5)*.12)]);
+  for(const id in ap.materials||{}){const m=ap.materials[id];if(!m||m.emissive)continue;const c=AP1G.hex(m.color),f=1+(rnd()-.5)*.24;
+    m.color='#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v*f*255))).toString(16).padStart(2,'0')).join('');}}
+const lastModelCard=()=>S.chat.slice().reverse().find(x=>x.kind==='model'&&x.ap1&&x.status==='done');
+const knownList=()=>{const L=(LIB||[]).map(e=>e.title),M=MEM.models.map(m=>m.title);return L.concat(M.filter(t=>!L.includes(t)));};
+// ответ своего мозга: {text, spec?, forward?}
+async function coreReply(text){
+  await loadLib();const t=nrmT(text).trim(),tc=teacher();
+  if(/^(привет|здравств|здаров|хай|йо\b|hello|hi\b|hey|добр(ый|ое|ой)\s)/.test(t)&&t.split(/\s+/).length<5)
+    return {text:'Привет! Я ai-pro-1 — твой ИИ для 3D-моделей. Мой мозг работает прямо на этом устройстве и не тратит токены. Скажи, что сделать: например «калаш с золотым стволом», «каменная печь», «деревянный ящик побольше».'};
+  if(/(кто ты|ты кто|что ты|что умеешь|что можешь|какой.*мозг|чей.*мозг|свой мозг|помощь|^help)/.test(t))
+    return {text:'Я **ai-pro-1** — свой ИИ, без чужого «мозга». Работаю прямо на устройстве, токены не трачу:\n- понимаю просьбу по-русски и по-английски;\n- нахожу в своей памяти, как устроен предмет (сейчас знаю **'+knownList().length+'**: '+knownList().slice(0,14).join(', ')+(knownList().length>14?' и др.':'')+');\n- меняю его как скажешь: размер («2 метра», «длиннее», «в 2 раза больше»), цвет и материал («золотой ствол», «каменный»), «без прицела», «low-poly», «ещё вариант»;\n- собираю одной цельной моделью и отправляю в Blender за ZIP.\nУчусь на 👍: понравившиеся модели запоминаю и делаю похожие сам.'+(tc?' Новые предметы, которых я не знаю, может показать учитель «'+tc.name+'» (тратит свои токены).':' Новые предметы я пока не знаю — их можно показать через учителя (⚙).')};
+  if(/^(спасибо|спс|благодар|круто|класс|супер|отлично|норм|thanks|thank)/.test(t))return {text:'Пожалуйста! Если модель удачная — поставь 👍, я её запомню.'};
+  if(/(что ты знаешь|список|какие (модели|предметы)|что можешь сделать)/.test(t))return {text:'Я умею: '+knownList().join(', ')+'.\nК любому можно добавить изменения: размер, цвет, материал, «без …», low-poly.'};
+  const last=lastModelCard(),lc=last&&last.spec&&last.spec.core,obj=coreFind(t),vary=VARY.test(t),
+    mods=parseMods(t,obj?new Set([...obj.T].concat([...toks(obj.title)])):null);
+  const forceTeach=/учител/.test(t)&&tc;
+  if(!forceTeach&&last&&(mods.ops.length||vary)&&(!obj||(lc&&lc.id===obj.id))){
+    const sp={title:last.name.replace(/ \((изм|вар)\.\)$/,'')+(vary&&!mods.ops.length?' (вар.)':' (изм.)'),prompt:(last.spec&&last.spec.prompt)||last.name,parts:partsRu(last.ap1),height_m:+Math.max(...(apBounds(last.ap1)||{size:[1]}).size).toFixed(2),
+      edit:true,edit_of:last.id,changes:text,core:{id:lc&&lc.id,ops:mods.ops,vary:vary?Date.now():0}};
+    return {text:'Меняю «'+last.name+'»: '+(mods.desc.join(', ')||'другой вариант')+'.',spec:sp};}
+  if(!forceTeach&&obj){const ap=obj.e.ap1,B=apBounds(ap),mx=B?Math.max(...B.size):1;
+    const sp={title:obj.title+(mods.desc.length?' ('+mods.desc.slice(0,2).join(', ')+')':''),prompt:obj.e.prompt||obj.title,parts:partsRu(ap),height_m:+mx.toFixed(2),style:S.style,core:{id:obj.id,ops:mods.ops,vary:vary?Date.now():0}};
+    const mats=[...new Set(Object.keys(ap.materials||{}).map(k=>MATRU[k]||k))].slice(0,5);
+    return {text:'Сделаю **'+obj.title+'** '+(obj.mem?'по модели, которую ты отметил 👍':'по своему эталону')+' — '+(ap.parts||[]).length+' деталей, '+(B?B.size.map(v=>v.toFixed(2)).join(' × ')+' м':'')+'.\n'+
+      (mods.desc.length?'- Изменения: '+mods.desc.join(', ')+'\n':'')+'- Материалы: '+mats.join(', ')+'\n- Соберу одной цельной моделью, токены не нужны.',spec:sp};}
+  const q=[...toks(t)].filter(s=>!CSTOP.has(s)),isQ=/\?|^(как|почему|зачем|что|сколько|где|когда|можно ли|how|why|what)\b/.test(t)&&!/^(сделай|создай)/.test(t);
+  if(isQ&&tc)return {forward:true};
+  if(isQ)return {text:'На общие вопросы мой мозг пока не отвечает — я умею делать модели. Чтобы отвечать на вопросы, выбери в ⚙ учителя (он тратит свои токены).'};
+  const sim=coreSimilar(t),name=String(text).replace(/^(сделай|создай|сгенерируй|нарисуй|построй|хочу|нужна|нужен|нужно|make|create)\s+/i,'').trim().slice(0,40)||'Модель';
+  if(tc)return {text:'«'+name+'» я ещё не знаю'+(sim?' (похожее — '+sim.title+')':'')+'. Попрошу учителя «'+tc.name+'» показать мне первый вариант — это потратит его токены (≈10–15 тыс.). Поставишь 👍 — запомню и дальше буду делать сам, бесплатно.',
+    spec:{title:name.charAt(0).toUpperCase()+name.slice(1),prompt:text,teacher:true,height_m:1,style:S.style}};
+  if(sim&&q.length){const ap=sim.e.ap1,B=apBounds(ap);
+    return {text:'«'+name+'» я ещё не знаю. Самое похожее, что я умею, — **'+sim.title+'**: сделать его'+(mods.desc.length?' ('+mods.desc.join(', ')+')':'')+'? Чтобы научить меня новому предмету, выбери учителя в ⚙.',
+      spec:{title:sim.title,prompt:sim.e.prompt||sim.title,parts:partsRu(ap),height_m:B?+Math.max(...B.size).toFixed(2):1,style:S.style,core:{id:sim.id,ops:mods.ops}}};}
+  return {text:q.length?'«'+name+'» я пока не знаю. Сейчас умею: '+knownList().slice(0,20).join(', ')+(knownList().length>20?' и др.':'')+'. Новые предметы показывает учитель (⚙ → учитель): после 👍 я запоминаю их и делаю сам.':'Опиши предмет — например «каменная печь» или «калаш с золотым стволом».'};
+}
+// собрать модель своим мозгом (без ИИ): эталон/прошлая модель → изменения → вариант → самопроверка
+function coreBuild(spec,src,again){
+  const c=spec.core||{};let ap,ops=c.ops||[];
+  if(spec.edit&&src&&src.ap1){ap=JSON.parse(JSON.stringify(src.ap1));if(spec.changes)ops=parseMods(spec.changes).ops;}
+  else{const e=coreById(c.id);if(!e)throw new Error('Не нашёл предмет в памяти ai-pro-1');ap=JSON.parse(JSON.stringify(e.e.ap1));}
+  if(spec.edit&&!ops.length&&!c.vary&&!again)throw new Error('Не понял, что поменять. Напиши, например: «длиннее», «ствол золотой», «без прицела», «2 метра», «low-poly», «ещё вариант».');
+  const notes=applyOps(ap,ops);if(c.vary||again)varyModel(ap,c.vary||Date.now());
+  ap.ap1=1;ap.title=spec.title||ap.title;
+  const {g,c:chk,fixes}=ap1Finalize(ap);fixes.push(...notes);
+  const s=MEM.stats;s.built=(s.built||0)+1;s.own=(s.own||0)+1;saveMem();
+  return {model:ap,g,fixes,tokens:0,own:true};
 }
 
 // ---------- Агент (чат с ИИ через слоты обычного чата) ----------
@@ -1160,6 +1341,7 @@ const SYS=`Ты — 3D Agent, ассистент по 3D-моделирован�
 function fillSlots(){
   const ss=slots(),sel=$('slotSel');
   if(!S.proSet){S.slotId=PRO;S.proSet=true;save();}
+  if(!S.coreSet){S.brainId=CORE;S.coreSet=true;save();}
   if(S.slotId!==PRO&&!ss.some(s=>s.id===S.slotId))S.slotId=PRO;
   sel.innerHTML=`<option value="${PRO}" ${isPro()?'selected':''}>ai-pro-1 · мой ИИ</option>`+ss.map(s=>`<option value="${esc(s.id)}" ${s.id===S.slotId?'selected':''}>${esc(s.name)}${s.model?' · '+esc(s.model):''}</option>`).join('');
   $('rhName').textContent=isPro()?'ai-pro-1':'Агент';
@@ -1185,7 +1367,7 @@ const brain2=()=>{const ss=slots();return S.brain2Id?ss.find(s=>s.id===S.brain2I
 const DOWN={};// мозги, у которых недавно кончились токены: 10 минут сразу идём к запасному
 async function ask(msgs,sysOverride){const SYSP=sysOverride||(isPro()?AP_SYS:SYS);
   const sl=curSlot();
-  if(!sl||!sl.url||!sl.key)throw new Error(isPro()?'ai-pro-1 нужен «мозг» — любая модель ИИ. Добавьте её в обычном чате (Настройки → Модель), потом выберите в ⚙ → ai-pro-1.':'Нет модели ИИ. Добавьте слот (адрес API, ключ, модель) в обычном чате: Настройки → Модель.');
+  if(!sl||!sl.url||!sl.key)throw new Error(useCore()?'Это уже за пределами моих знаний: я пока не умею такой предмет. Выберите «учителя» (чужой ИИ) в ⚙ — он покажет мне первый вариант, а после 👍 я запомню и буду делать сам.':isPro()?'ai-pro-1 нужен «мозг» — любая модель ИИ. Добавьте её в обычном чате (Настройки → Модель), потом выберите в ⚙ → ai-pro-1.':'Нет модели ИИ. Добавьте слот (адрес API, ключ, модель) в обычном чате: Настройки → Модель.');
   const b2=isPro()?brain2():null,alt=b2&&b2.id!==sl.id&&b2.url&&b2.key?b2:null;
   if(alt&&DOWN[sl.id]&&Date.now()-DOWN[sl.id]<6e5)return askSlot(alt,msgs,SYSP);
   try{return await askSlot(sl,msgs,SYSP);}
@@ -1233,8 +1415,8 @@ function md(t){
 }
 function renderChat(busy){
   const c=$('chat');
-  if(!S.chat.length&&!busy&&isPro()){c.innerHTML=`<div class="welcome"><h4>Привет! Я ai-pro-1</h4>Твой ИИ для разговора и 3D-моделей. Опиши предмет — я предложу модель, а после «Собрать» спроектирую её из деталей, сам проверю, покажу здесь и отправлю в Blender за ZIP (GLB, FBX, OBJ, .blend).<br>Ставь 👍 удачным моделям — я на них учусь. 👎 с замечанием — исправлю модель и запомню, чего ты не любишь.
-    <div class="sugg"><button>Кирка в стиле Rust</button><button>Деревянный ящик с железными уголками</button><button>Соломенная стена для постройки в стиле Rust</button><button>Самодельный пистолет Eoka</button><button>Кто ты и что умеешь?</button></div></div>`;return;}
+  if(!S.chat.length&&!busy&&isPro()){c.innerHTML=`<div class="welcome"><h4>Привет! Я ai-pro-1</h4>Твой ИИ для 3D-моделей. Мой мозг работает прямо на устройстве — токены не тратятся. Скажи, что сделать, и я соберу одну цельную модель по своей памяти и отправлю в Blender за ZIP (GLB, FBX, OBJ, .blend). Потом можно менять словами: «длиннее», «ствол золотой», «без прицела», «2 метра», «low-poly», «ещё вариант».<br>Ставь 👍 удачным моделям — я их запоминаю.
+    <div class="sugg"><button>Калаш с золотым стволом</button><button>Каменная печь</button><button>Деревянный ящик побольше</button><button>Арбалет</button><button>Кто ты и что умеешь?</button></div></div>`;return;}
   if(!S.chat.length&&!busy){c.innerHTML=`<div class="welcome"><h4>Что будем моделировать?</h4>Опишите модель — агент продумает её и предложит: детали, материалы, размер. Нажмите «Собрать модель» — Blender на сервере соберёт её и пришлёт сюда ZIP (GLB, FBX, OBJ, .blend). Если сервера нет — модель соберётся прямо на устройстве.
     <div class="sugg"><button>Соломенная стена для постройки в стиле Rust, low-poly для мобилки</button><button>Пистолет-пешка из Rust</button><button>Деревянный сундук с железными уголками</button><button>Как уменьшить полигоны модели без потери формы?</button></div></div>`;return;}
   c.innerHTML=S.chat.map(m=>m.role==='user'?`<div class="m u"><div class="bb">${m.img?'<img src="'+m.img+'" style="max-width:140px;border-radius:8px;display:block;margin-bottom:6px">':''}${esc(m.content)}</div></div>`:
@@ -1268,7 +1450,7 @@ function modelCard(m){
     acts+=`<button class="b" data-m="retry" data-id="${m.id}">Ещё вариант</button>`;
   }else if(err)acts=`<button class="b pri" data-m="retry" data-id="${m.id}">Повторить</button>`;
   else acts=`<button class="b" data-m="stop" data-id="${m.id}">Отмена</button>`;
-  const st=m.stats?`${Number(m.stats.triangles||0).toLocaleString('ru-RU')} треуг. · ${m.stats.size?m.stats.size.map(x=>(+x).toFixed(2)).join(' × ')+' м':''}${m.tok?' · мозг ≈ '+fmtK(m.tok)+' ток.':''}`:'';
+  const st=m.stats?`${Number(m.stats.triangles||0).toLocaleString('ru-RU')} треуг. · ${m.stats.size?m.stats.size.map(x=>(+x).toFixed(2)).join(' × ')+' м':''}${m.own?' · свой мозг, 0 токенов':m.tok?' · мозг ≈ '+fmtK(m.tok)+' ток.':''}`:'';
   return `<div class="mc${err?' err':''}" id="mc_${m.id}"><div class="pv${run?' run':''}" style="${m.img?'background-image:url('+m.img+')':''}">${m.img?'':run?'Собираю…':err?'Не получилось':''}</div>
     <div class="bd"><div class="nm">${esc(m.name)}${eng?'<small>'+eng+'</small>':''}</div>
     <div class="sg">${esc(err?m.error:run?m.stage:(st||'Готово')+(m.note?'\n'+m.note:''))}</div>
@@ -1292,7 +1474,7 @@ async function buildModel(spec,old){
   const m=old||{role:'assistant',kind:'model',id:Date.now().toString(36),spec};
   Object.assign(m,{name:spec.title||String(spec.prompt).slice(0,40),status:'running',stage:'Проверяю сервер…',progress:3,error:'',img:'',zip:'',url:'',code:'',script:'',stats:null,note:''});
   if(!old)S.chat.push(m);save();renderChat();
-  const ctl=RUNS[m.id]={stop:false};
+  const ctl=RUNS[m.id]={stop:false,again:!!(old&&old.ap1)};
   const sp=specToSp(spec);
   try{
     if(isPro()||spec.pro||m.engine===PRO){await proBuild(m,spec,sp,ctl);return;}
@@ -1339,11 +1521,15 @@ async function proBuild(m,spec,sp,ctl){
   const src=spec.edit?(S.chat.find(x=>x.id===spec.edit_of&&x.ap1)||S.chat.slice().reverse().find(x=>x.kind==='model'&&x.ap1&&x!==m&&x.status==='done')):null;
   updCard(m,{engine:PRO,stage:src?'ai-pro-1 меняет «'+src.name+'»…':'ai-pro-1 думает над моделью…',progress:6});
   if(S.backend&&!CAPS)loadCaps();
-  const r=await proDesign(sp,{prev:src&&src.ap1,changes:spec.changes,ctl,onSt:(t,p)=>updCard(m,{stage:t,progress:p})});
+  let r;
+  const ownOk=!spec.teacher&&(spec.core||(spec.edit&&useCore()));
+  const tryOwn=ownOk&&!(spec.edit&&!ctl.again&&!(spec.core&&spec.core.vary)&&!parseMods(spec.changes||'').ops.length&&teacher());
+  if(tryOwn){updCard(m,{stage:'ai-pro-1 собирает по своей памяти…',progress:20});r=coreBuild(spec,src,ctl.again);}
+  else r=await proDesign(sp,{prev:src&&src.ap1,changes:spec.changes,ctl,onSt:(t,p)=>updCard(m,{stage:t,progress:p})});
   if(ctl.stop)throw new Error('Отменено');
   const ap=r.model;r.g.name=m.name;setModel(r.g,m.name);lastPro={id:m.id,title:m.name,prompt:sp.prompt,ap1:ap};
   const st=groupStats(r.g),info=proInfo(r);
-  updCard(m,{ap1:ap,img:thumb(),stats:st,tok:r.tokens,progress:60,stage:'Модель готова в превью. Blender упаковывает ZIP…'});
+  updCard(m,{ap1:ap,img:thumb(),stats:st,tok:r.tokens,own:!!r.own,progress:60,stage:'Модель готова в превью. Blender упаковывает ZIP…'});
   addHist({name:m.name,kind:PRO,ap1:ap,prompt:sp.prompt,spec:sp});
   if(S.backend&&(!CAPS||!CAPS.blender))await loadCaps();
   if(S.backend&&CAPS&&CAPS.blender){
@@ -1376,7 +1562,7 @@ function modelAction(a,id){
   const m=S.chat.find(x=>x.id===id&&x.kind==='model');if(!m)return;
   if(a==='stop'){if(RUNS[id])RUNS[id].stop=true;return;}
   if(a==='retry'){buildModel(m.spec,m);return;}
-  if(a==='like'){proLike({id:m.id,title:m.name,prompt:(m.spec&&m.spec.prompt)||m.name,ap1:m.ap1});updCard(m,{liked:true});return;}
+  if(a==='like'){proLike({id:m.id,title:m.name,prompt:(m.spec&&m.spec.prompt)||m.name,ap1:m.ap1,src:m.spec&&m.spec.core&&m.spec.core.id});updCard(m,{liked:true});return;}
   if(a==='dislike'){const r=window.prompt('Что не так с моделью «'+m.name+'»? ai-pro-1 исправит её и запомнит замечание.');if(!r||!r.trim())return;
     proLesson(r.trim(),m.name);if(m.liked){MEM.models=MEM.models.filter(x=>x.id!==m.id);saveMem();updCard(m,{liked:false});}
     buildModel(Object.assign({},m.spec,{title:m.name.replace(/ \(испр\.\)$/,'')+' (испр.)',edit:true,edit_of:m.id,changes:r.trim(),pro:true}));return;}
@@ -1393,7 +1579,15 @@ async function send(text,opts){
   const m={role:'user',content:v};if(opts&&opts.img)m.img=opts.img;
   if(!(opts&&opts.hidden))S.chat.push(m);
   busy=true;renderChat(true);
-  try{const hist=S.chat.filter(x=>!x.err&&x.kind!=='model').slice(-20);const ans=await ask(opts&&opts.hidden?hist.concat(m):hist);
+  try{
+    if(useCore()&&!(opts&&opts.hidden)){
+      const R=await coreReply(v);
+      if(!R.forward){
+        const ans=R.text+(R.spec?'\n\n```spec\n'+JSON.stringify(R.spec)+'\n```':'');
+        S.chat.push({role:'assistant',content:ans});
+        if(R.spec&&S.autoBuild){busy=false;save();renderChat();buildModel(R.spec);return;}
+        busy=false;save();renderChat();return;}}
+    const hist=S.chat.filter(x=>!x.err&&x.kind!=='model').slice(-20);const ans=await ask(opts&&opts.hidden?hist.concat(m):hist);
     if(opts&&opts.onAnswer)opts.onAnswer(ans);else{S.chat.push({role:'assistant',content:ans||'(пустой ответ)'});
       const sp=lastSpec(ans);if(sp&&S.autoBuild){busy=false;save();renderChat();buildModel(sp);return;}}}
   catch(e){S.chat.push({role:'assistant',err:1,content:e.message});}
@@ -1406,6 +1600,7 @@ $('cInp').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&innerWidth>760){e.preve
 $('clrChat').onclick=()=>{if(!S.chat.length||!confirm('Очистить чат агента?'))return;S.chat=[];save();renderChat();};
 $('enhBtn').onclick=()=>{
   const p=$('prompt').value.trim();if(!p){toast('Сначала коротко опишите объект');return;}
+  if(useCore()&&!teacher()){toast('«Улучшить» делает чужой ИИ — выберите учителя в ⚙. Мой мозг понимает короткие просьбы и так.');return;}
   toast('ИИ дописывает промпт…');
   send('Улучши этот промпт для генератора 3D-моделей (стиль: '+S.style+', режим: '+S.mode+'). Ответь ТОЛЬКО готовым промптом на английском, без пояснений:\n'+p,
     {hidden:true,onAnswer:a=>{const t=String(a||'').replace(/```\w*|```/g,'').trim();if(t){$('prompt').value=t;S.prompt=t;save();toast('Промпт улучшен');}}});
