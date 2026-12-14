@@ -343,27 +343,56 @@ def run_blender(job, op, limit=600, **kw):
     return spec, rep, d
 
 
+def ap1_run(job, s, fmt, pack, h, lod, limit=240):
+    """Один запуск Blender для модели AP1 на заданном LOD: сначала цельная сетка, при неудаче — склейка деталей.
+    Возвращает (spec, rep, d, заметка о цельности)."""
+    kw = dict(model=s["ap1"], fmt=fmt, pack=pack, height_m=h, detail=s.get("detail"), lod=lod)
+    note = ""
+    if s.get("solid", True) and len(s["ap1"].get("parts") or []) > 1:
+        try:  # сначала пробуем одну цельную сетку; если не вышло или завис — собираем из деталей
+            spec, rep, d = run_blender(job, "ap1", limit=limit, solid=True, **kw)
+        except Cancelled:
+            raise
+        except Exception as e:
+            note = "Цельная сетка не получилась (%s) — отдал склейку деталей." % str(e).split("\n")[0][:120]
+            spec, rep, d = run_blender(job, "ap1", solid=False, **kw)
+    else:
+        spec, rep, d = run_blender(job, "ap1", solid=False, **kw)
+    if not note and rep.get("solid"):
+        note = ("Цельная сетка: все детали слиты в один объект без внутренних поверхностей."
+                if rep["solid"] == "ok" else "Цельная сетка не получилась: %s — отдал склейку деталей." % rep["solid"])
+    return spec, rep, d, note
+
+
 def blender_job(job, jid, s):
     fmt = s.get("format") or "glb"
     pack = bool(s.get("pack"))
+    lods = []
     if isinstance(s.get("ap1"), dict):  # модель ai-pro-1: геометрия из JSON, без скрипта
         h = s.get("height_m") if s.get("fit_height") else None
-        solid_note = ""
-        if s.get("solid", True) and len(s["ap1"].get("parts") or []) > 1:
-            try:  # сначала пробуем одну цельную сетку; если не вышло или завис — собираем из деталей
-                spec, rep, d = run_blender(job, "ap1", limit=240, model=s["ap1"], fmt=fmt, pack=pack, height_m=h, solid=True)
-            except Cancelled:
-                raise
-            except Exception as e:
-                solid_note = "Цельная сетка не получилась (%s) — отдал склейку деталей." % str(e).split("\n")[0][:120]
-                spec, rep, d = run_blender(job, "ap1", model=s["ap1"], fmt=fmt, pack=pack, height_m=h, solid=False)
-        else:
-            spec, rep, d = run_blender(job, "ap1", model=s["ap1"], fmt=fmt, pack=pack, height_m=h, solid=False)
-        if not solid_note and rep.get("solid"):
-            solid_note = ("Цельная сетка: все детали слиты в один объект без внутренних поверхностей."
-                          if rep["solid"] == "ok" else "Цельная сетка не получилась: %s — отдал склейку деталей." % rep["solid"])
+        spec, rep, d, solid_note = ap1_run(job, s, fmt, pack, h, 0)
         if solid_note:
             job["note"] = solid_note
+        if pack and s.get("lods"):  # LOD1..3: те же детали, меньше сегментов, на дальних уровнях без мелочей
+            lods = [{"lod": 0, "triangles": rep.get("triangles")}]
+            shutil.copy(spec["out_glb"], os.path.join(d, "model_LOD0.glb"))
+            if os.path.exists(os.path.join(d, "model.fbx")):
+                shutil.copy(os.path.join(d, "model.fbx"), os.path.join(d, "model_LOD0.fbx"))
+            for lod in (1, 2, 3):
+                upd(job, stage="Собираю LOD%d" % lod, progress=min(90, 60 + lod * 8))
+                try:
+                    sp2, rp2, d2, _ = ap1_run(job, s, "fbx", False, h, lod, limit=150)
+                    shutil.copy(sp2["out_glb"], os.path.join(d, "model_LOD%d.glb" % lod))
+                    if sp2.get("out_extra") and os.path.exists(sp2["out_extra"]):
+                        shutil.copy(sp2["out_extra"], os.path.join(d, "model_LOD%d.fbx" % lod))
+                    shutil.rmtree(d2, ignore_errors=True)
+                    lods.append({"lod": lod, "triangles": rp2.get("triangles")})
+                except Cancelled:
+                    raise
+                except Exception as e:
+                    job["note"] = (job.get("note", "") + "\n" if job.get("note") else "") + \
+                        "LOD%d не собрался: %s" % (lod, str(e).split("\n")[0][:120])
+                    break
     elif s.get("script"):
         spec, rep, d = run_blender(job, "script", script=s["script"], fmt=fmt, pack=pack,
                                    height_m=s.get("height_m") if s.get("fit_height") else None)
@@ -388,13 +417,15 @@ def blender_job(job, jid, s):
                 f.write(s["script"])
         with open(os.path.join(d, "README.txt"), "w", encoding="utf-8") as f:
             f.write("3D Agent%s\n%s\n\nmodel.glb — для игры/просмотра, model.fbx — Unity/Roblox Studio, model.obj — универсальный,\n"
-                    "model.blend — открыть в Blender, %s\n" % (" · ai-pro-1" if s.get("ap1") else "", s.get("prompt") or "",
+                    "model.blend — открыть в Blender, %s%s\n" % (" · ai-pro-1" if s.get("ap1") else "", s.get("prompt") or "",
                     "model.ap1.json — описание модели в формате AP1 (ai-pro-1)." if s.get("ap1") else
-                    "script.py — скрипт, по которому собрана модель."))
+                    "script.py — скрипт, по которому собрана модель.",
+                    ("\nLOD (для игр, чем дальше — тем меньше полигонов): " + ", ".join(
+                        "model_LOD%d — %s треуг." % (x["lod"], x.get("triangles")) for x in lods)) if lods else ""))
         zp = os.path.join(FILES_DIR, jid + ".zip")
         with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
             for n in sorted(os.listdir(d)):
-                if n.startswith("model.") or n in ("script.py", "README.txt") or n.endswith((".mtl", ".png", ".jpg")):
+                if n.startswith(("model.", "model_LOD")) or n in ("script.py", "README.txt") or n.endswith((".mtl", ".png", ".jpg")):
                     z.write(os.path.join(d, n), n)
         job["zip_url"] = "/3d/files/%s.zip" % jid
         job["download_url"] = job["zip_url"]
@@ -403,6 +434,8 @@ def blender_job(job, jid, s):
     else:
         save_result(job, jid, glb_path=spec["out_glb"], extra_path=spec.get("out_extra"), fmt=fmt)
     job["stats"] = {k: rep.get(k) for k in ("triangles", "objects", "size")}
+    if lods:
+        job["lods"] = lods
     if rep.get("extra_error"):
         job["note"] = (job.get("note", "") + "\n" if job.get("note") else "") + "Экспорт в .%s не удался: %s" % (fmt, rep["extra_error"])
     shutil.rmtree(d, ignore_errors=True)

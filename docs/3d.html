@@ -717,7 +717,7 @@ async function runPro(sp){
     if(S.backend&&(!CAPS||!CAPS.blender))await loadCaps();
     if(S.backend&&CAPS&&CAPS.blender){
       st('Модель готова в превью. Blender упаковывает ZIP…',60);
-      try{const j=await serverJob({mode:'blender',engine:'blender',ap1:ap,pack:true,prompt:sp.prompt},job,(t,p)=>st(t,Math.max(60,p)));
+      try{const j=await serverJob({mode:'blender',engine:'blender',ap1:ap,pack:true,prompt:sp.prompt,detail:curDetail(),lods:useLods()},job,(t,p)=>st(t,Math.max(60,p)));
         if(j.status!=='done')throw new Error(j.error||'ошибка на сервере');dl=new URL(j.zip_url||j.result_url,normB(S.backend)).href;}
       catch(e){if(job.stop)throw e;note='\nZIP не собран: '+e.message.split('\n')[0];}
     }else note=S.backend?'\nBlender недоступен — модель собрана на устройстве':'';
@@ -818,6 +818,9 @@ function openCfg(){
   <div class="row2"><div><div class="lab">Чат ведёт</div><select class="sel" id="cSlot" style="width:100%;max-width:none">${opt(PRO,'ai-pro-1 · мой ИИ',isPro())+ss.map(x=>opt(x.id,x.name+(x.model?' · '+x.model:''),x.id===S.slotId)).join('')}</select></div>
   <div><div class="lab">Мозг ai-pro-1</div><select class="sel" id="cBrain" style="width:100%;max-width:none">${opt(CORE,'🧠 Свой мозг — на устройстве, без токенов',S.brainId===CORE)+ss.map(x=>opt(x.id,'Чужой ИИ: '+x.name+(x.model?' · '+x.model:''),S.brainId!==CORE&&br&&x.id===br.id)).join('')}</select></div></div>
   <div class="lab">Учитель / запасной мозг (необязательно) — чужой ИИ: показывает мне новые предметы, а если основной мозг упрётся в токены — подменяет его</div><select class="sel" id="cBrain2" style="width:100%;max-width:none">${opt('','— нет —',!S.brain2Id)+ss.map(x=>opt(x.id,x.name+(x.model?' · '+x.model:''),x.id===S.brain2Id)).join('')}</select>
+  <div class="row2"><div><div class="lab">Детализация моделей (мин → макс)</div><select class="sel" id="cDetail" style="width:100%;max-width:none">${opt('min','Мин — low-poly, лёгкая',curDetail()==='min')+opt('std','Стандарт',curDetail()==='std')+opt('high','Высокая (high-poly) — скруглённые рёбра, гладкие круглые детали',curDetail()==='high')+opt('max','Макс — самая подробная, тяжелее',curDetail()==='max')}</select></div>
+  <div><div class="lab">LOD в ZIP (как у игровых моделей)</div><select class="sel" id="cLods" style="width:100%;max-width:none">${opt('1','Да — LOD0, LOD1, LOD2, LOD3',useLods())+opt('0','Нет — только основная модель',!useLods())}</select></div></div>
+  <div class="note" style="text-align:left">В просьбе можно сказать «high-poly», «low-poly», «до 5000 треугольников» — это перекроет настройку для этой модели. Больше полигонов делает формы глаже и рёбра скруглёнными, но не добавляет деталей, которых нет в эталоне.</div>
   <div class="note" id="memNote" style="text-align:left">${memNote()}</div>
   <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="b" data-c="ds">⇩ Датасет (JSONL)</button><button class="b" data-c="memclr">Очистить память</button></div>
   <div style="border-top:1px solid var(--border);margin:16px 0 12px"></div>
@@ -840,7 +843,7 @@ $('modal').onclick=async e=>{
   if(c==='x')$('modal').classList.add('hidden');
   if(c==='ds'){exportDataset();return;}
   if(c==='memclr'){if(!confirm('Забыть все модели с 👍 и замечания? Эталонная библиотека останется.'))return;MEM.models=[];MEM.lessons=[];saveMem();$('memNote').innerHTML=memNote();toast('Память ai-pro-1 очищена');return;}
-  if(c==='save'){S.backend=$('bUrl').value.trim().replace(/\/+$/,'');S.btoken=$('bTok').value.trim();S.slotId=$('cSlot').value;if($('cBrain').value)S.brainId=$('cBrain').value;S.brain2Id=$('cBrain2').value;save();syncForm();fillSlots();renderCaps();if(!S.chat.length)renderChat();$('modal').classList.add('hidden');toast(S.backend?'Сервер сохранён':'Сервер отключён');loadCaps();}
+  if(c==='save'){S.backend=$('bUrl').value.trim().replace(/\/+$/,'');S.btoken=$('bTok').value.trim();S.slotId=$('cSlot').value;if($('cBrain').value)S.brainId=$('cBrain').value;S.brain2Id=$('cBrain2').value;if($('cDetail'))S.detail=$('cDetail').value;if($('cLods'))S.lods=$('cLods').value==='1';save();syncForm();fillSlots();renderCaps();if(!S.chat.length)renderChat();$('modal').classList.add('hidden');toast(S.backend?'Сервер сохранён':'Сервер отключён');loadCaps();}
   if(c==='test'){const u=normB($('bUrl').value),r=$('bRes');if(!u){r.textContent='Введите адрес';return;}r.textContent='Проверяю… (Render может просыпаться до минуты)';
     try{const t=$('bTok').value.trim()||pxTok();const x=await fetch(u+'/health',{headers:t?{'Authorization':'Bearer '+t}:{}});const j=await x.json().catch(()=>({}));
       r.textContent=x.ok?'✓ Сервер отвечает · Blender: '+(j.blender||'не установлен'):'Сервер ответил '+x.status;}catch(err){r.textContent='Нет 3D-адресов на сервере или он спит ('+err.message+'). Если Render ещё не развернул новую версию — Manual Deploy.';}}
@@ -853,12 +856,21 @@ const memNote=()=>{const s=MEM.stats;return 'Выучено моделей (👍
 // ---------- AP1: формат моделей ai-pro-1. Точный порт ap1_geom.py — в браузере та же геометрия, что и в Blender ----------
 const AP1G=(()=>{
   const PI=Math.PI,MAXP=400,MAXC=2000;
+  // детализация как у игровых моделей: мин / стандарт / высокая / макс + LOD (то же, что TIERS/LOD_F в ap1_geom.py)
+  const TIERS={min:.5,std:1,high:2,max:4},LOD_F=[1,.5,.25,.12],LOD_CULL=[0,0,.03,.08];
   const num=(v,d=0)=>{if(typeof v==='boolean')return +v;if(typeof v!=='number'&&typeof v!=='string'||v==='')return d;const f=+v;return isFinite(f)?f:d;};
   const vec=(v,d=[0,0,0])=>typeof v==='number'?[v,v,v]:Array.isArray(v)&&v.length>=3?[num(v[0],d[0]),num(v[1],d[1]),num(v[2],d[2])]:d.slice();
   const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const nrm=a=>{const l=Math.sqrt(dot(a,a));return l>1e-12?mul(a,1/l):[0,1,0];};
   const ci=(v,lo,hi,d)=>Math.trunc(Math.max(lo,Math.min(hi,num(v,d))));
+  const dfac=v=>{if(typeof v==='string'){const k=v.trim().toLowerCase();return TIERS[k]!==undefined?TIERS[k]:1;}return Math.max(.25,Math.min(6,num(v,1)));};
+  const rd=x=>Math.floor(x+.5);
+  // число сегментов с учётом детализации p._d; явный seg <= 6 — осознанная грань (ромб клинка, шестигранник)
+  function segs(p,key,def,lo,hi,floor){let d=num(p._d,1);const raw=p[key],base=num(raw,def);
+    if(raw!=null&&base<=6)return Math.trunc(Math.max(lo,Math.min(hi,base)));
+    if(p.flat&&d>1)d=1;const v=d===1?Math.trunc(base):rd(base*d),lo2=d>=1?lo:Math.max(lo,Math.min(floor,Math.trunc(base)));
+    return Math.trunc(Math.max(lo2,Math.min(hi,v)));}
   const pts2=(a,n)=>(Array.isArray(a)?a:[]).filter(q=>Array.isArray(q)&&q.length>=n);
   function euler(deg){const [x,y,z]=deg.map(a=>a*PI/180),a=Math.cos(x),b=Math.sin(x),c=Math.cos(y),d=Math.sin(y),e=Math.cos(z),f=Math.sin(z),ae=a*e,af=a*f,be=b*e,bf=b*f;
     return [[c*e,-c*f,d],[af+be*d,ae-bf*d,-b*c],[bf-ae*d,be+af*d,a*c]];}
@@ -870,21 +882,37 @@ const AP1G=(()=>{
       if(a.length===1&&b.length===1)continue;
       if(a.length===1)F.push([a[0],b[j],b[i]]);else if(b.length===1)F.push([a[i],a[j],b[0]]);else F.push([a[i],a[j],b[j],b[i]]);S.push(smooth);}}
     return [V,F,S,R];}
-  function box(p){const [w,h,d]=vec(p.size,[1,1,1]),x=w/2,y=h/2,z=d/2;
+  function boxR(p){const [w,h,d]=vec(p.size,[1,1,1]),k=num(p._d,1),mn=Math.min(Math.abs(w),Math.abs(h),Math.abs(d));
+    if(k<1-1e-9||mn<=1e-6)return 0;let r;const b=p.bevel;
+    if(b==null){if(k<2||p.flat)return 0;r=Math.min(.2*mn,.008);}else r=num(b,0);
+    r=Math.min(r,.45*mn);return r>1e-5?r:0;}
+  // коробка со скруглёнными рёбрами (m шагов на 45° у угла); вершины на стыках граней общие
+  function rbox(size,r,m){const h=size.map(v=>Math.abs(v)/2),cs=[];for(let k=0;k<=m;k++)cs.push(r*Math.tan(PI/4*k/m));
+    const L=[0,1,2].map(a=>cs.slice().reverse().map(c=>-(h[a]-r)-c).concat(cs.map(c=>(h[a]-r)+c))),V=[],F=[],idx=new Map();
+    const vid=q=>{const inner=[0,1,2].map(k=>Math.max(-(h[k]-r),Math.min(h[k]-r,q[k]))),dv=[0,1,2].map(k=>q[k]-inner[k]),l=Math.sqrt(dv[0]*dv[0]+dv[1]*dv[1]+dv[2]*dv[2]);
+      const o=l>1e-12?[0,1,2].map(k=>inner[k]+dv[k]/l*r):q.slice(),key=o.map(x=>Math.floor(x*1e7+.5)).join(',');let i=idx.get(key);
+      if(i===undefined){i=V.length;idx.set(key,i);V.push(o);}return i;};
+    for(let a=0;a<3;a++){const b=(a+1)%3,c=(a+2)%3;
+      for(const sg of [1,-1]){const ids=[];
+        for(let i=0;i<L[b].length;i++){const row=[];for(let j=0;j<L[c].length;j++){const q=[0,0,0];q[a]=sg*h[a];q[b]=L[b][i];q[c]=L[c][j];row.push(vid(q));}ids.push(row);}
+        for(let i=0;i<L[b].length-1;i++)for(let j=0;j<L[c].length-1;j++){const f=[ids[i][j],ids[i+1][j],ids[i+1][j+1],ids[i][j+1]];F.push(sg>0?f:f.slice().reverse());}}}
+    return [V,F,Array(F.length).fill(true)];}
+  function box(p){const [w,h,d]=vec(p.size,[1,1,1]),x=w/2,y=h/2,z=d/2,br=boxR(p);
+    if(br>0){const k=num(p._d,1);return rbox([w,h,d],br,k<2?1:(k<4?2:3));}
     return [[[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]],[[0,3,2,1],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,4,7,3]],Array(6).fill(false)];}
-  function cylinder(p,cone){const seg=ci(p.seg,3,64,16),h=num(p.h,1),r=num(p.r,.5),rt=cone?0:num(p.r_top,r),rb=num(p.r_bottom,r);
+  function cylinder(p,cone){const seg=segs(p,'seg',16,3,128,5),h=num(p.h,1),r=num(p.r,.5),rt=cone?0:num(p.r_top,r),rb=num(p.r_bottom,r);
     const [V,F,S,R]=revolve([[rb,-h/2],[rt,h/2]],seg);
     if(R[0].length>1){F.push(R[0].slice().reverse());S.push(false);}
     if(R[1].length>1){F.push(R[1].slice());S.push(false);}
     return [V,F,S];}
-  function sphere(p){const seg=ci(p.seg,6,64,16),r=num(p.r,.5),n=Math.max(3,Math.floor(seg/2)),prof=[];
+  function sphere(p){const seg=segs(p,'seg',16,6,128,6),r=num(p.r,.5),n=Math.max(3,Math.floor(seg/2)),prof=[];
     for(let i=0;i<=n;i++)prof.push([r*Math.sin(PI*i/n),-r*Math.cos(PI*i/n)]);prof[0]=[0,-r];prof[n]=[0,r];
     const [V,F,S]=revolve(prof,seg);return [V,F,S];}
-  function capsule(p){const seg=ci(p.seg,6,64,16),r=num(p.r,.2),h=Math.max(2*r,num(p.h,1)),q=Math.max(2,Math.floor(seg/4)),half=h/2-r,prof=[];
+  function capsule(p){const seg=segs(p,'seg',16,6,128,6),r=num(p.r,.2),h=Math.max(2*r,num(p.h,1)),q=Math.max(2,Math.floor(seg/4)),half=h/2-r,prof=[];
     for(let i=0;i<=q;i++)prof.push([r*Math.sin(PI/2*i/q),-half-r*Math.cos(PI/2*i/q)]);
     for(let i=0;i<=q;i++)prof.push([r*Math.cos(PI/2*i/q),half+r*Math.sin(PI/2*i/q)]);
     prof[0]=[0,-h/2];prof[prof.length-1]=[0,h/2];const [V,F,S]=revolve(prof,seg);return [V,F,S];}
-  function lathe(p){const seg=ci(p.seg,3,64,16);let prof=pts2(p.profile,2).map(a=>[Math.max(0,num(a[0])),num(a[1])]);
+  function lathe(p){const seg=segs(p,'seg',16,3,128,5);let prof=pts2(p.profile,2).map(a=>[Math.max(0,num(a[0])),num(a[1])]);
     if(prof.length<2)throw new Error('lathe: в profile нужно минимум 2 точки [r, y]');
     const poly=prof.concat([[0,prof[prof.length-1][1]],[0,prof[0][1]]]);let area=0;
     for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];area+=a[0]*b[1]-b[0]*a[1];}
@@ -892,7 +920,7 @@ const AP1G=(()=>{
     const [V,F,S,R]=revolve(prof,seg);
     if(p.caps==null||p.caps){if(R[0].length>1){F.push(R[0].slice().reverse());S.push(false);}const l=R[R.length-1];if(l.length>1){F.push(l.slice());S.push(false);}}
     return [V,F,S];}
-  function torus(p){const R=num(p.R,.5),r=num(p.r,.1),seg=ci(p.seg,6,96,24),tseg=ci(p.tseg,3,32,8),arc=Math.max(1,Math.min(360,num(p.arc,360))),closed=arc>=359.99,n=closed?seg:seg+1,V=[],F=[],S=[];
+  function torus(p){const R=num(p.R,.5),r=num(p.r,.1),seg=segs(p,'seg',24,6,192,8),tseg=segs(p,'tseg',8,3,64,4),arc=Math.max(1,Math.min(360,num(p.arc,360))),closed=arc>=359.99,n=closed?seg:seg+1,V=[],F=[],S=[];
     for(let i=0;i<n;i++){const ph=arc*PI/180*i/seg,N=[Math.sin(ph),0,Math.cos(ph)],C=mul(N,R);
       for(let k=0;k<tseg;k++){const ps=2*PI*k/tseg;V.push(add(C,add(mul(N,r*Math.cos(ps)),[0,r*Math.sin(ps),0])));}}
     for(let i=0;i<seg;i++){const i2=(i+1)%n;for(let k=0;k<tseg;k++){const k2=(k+1)%tseg;F.push([i*tseg+k,i2*tseg+k,i2*tseg+k2,i*tseg+k2]);S.push(true);}}
@@ -904,7 +932,7 @@ const AP1G=(()=>{
       for(let t=0;t<per;t++){const u=t/per,u2=u*u,u3=u2*u;out.push([0,1,2].map(k=>.5*((2*p1[k])+(-p0[k]+p2[k])*u+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*u2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*u3)));}}
     out.push(P0[P0.length-1]);return out;}
   function tube(p){const pts=pts2(p.points,3).map(a=>vec(a));if(pts.length<2)throw new Error('tube: в points нужно минимум 2 точки [x, y, z]');
-    const r=num(p.r,.02),re=num(p.r_end,r),seg=ci(p.seg,3,32,10),per=ci(p.smooth_steps,1,24,8);
+    const r=num(p.r,.02),re=num(p.r_end,r),seg=segs(p,'seg',10,3,64,5),per=segs(p,'smooth_steps',8,1,48,2);
     const path=(p.curve==null||p.curve)?catmull(pts,per):pts,L=path.length;
     const T=path.map((c,i)=>nrm(sub(path[Math.min(i+1,L-1)],path[Math.max(i-1,0)])));
     const up=Math.abs(T[0][1])<.9?[0,1,0]:[1,0,0];let Nn=nrm(cross(up,T[0]));const V=[],F=[],S=[];
@@ -930,7 +958,7 @@ const AP1G=(()=>{
     const t=String(p.type||'box').toLowerCase();if(!TYPES[t])throw new Error('неизвестный тип детали: '+t);
     let [V,F,S]=TYPES[t](p);const sc=vec(p.scale,[1,1,1]);
     if(sc[0]*sc[1]*sc[2]<0)F=F.map(f=>f.slice().reverse());
-    if(p.flat||p.smooth===false||FLAT[t])S=S.map(()=>false);
+    if(p.flat||p.smooth===false||(FLAT[t]&&!((t==='box'||t==='cube')&&boxR(p)>0)))S=S.map(()=>false);
     const ax=String(p.axis||'').toLowerCase();
     if(t==='extrude'){if(ax==='x')V=V.map(([x,y,z])=>[-z,y,x]);else if(ax==='y')V=V.map(([x,y,z])=>[x,-z,y]);}
     else if(!['box','cube','tube'].includes(t)){if(ax==='x')V=V.map(([x,y,z])=>[y,-x,z]);else if(ax==='z')V=V.map(([x,y,z])=>[x,-z,y]);}
@@ -944,17 +972,27 @@ const AP1G=(()=>{
     for(const ax of String(p.mirror||'').toLowerCase()){const i='xyz'.indexOf(ax);if(i<0)continue;
       out=out.concat(out.map(([c,ff,ss])=>[c.map(q=>q.map((v,k)=>k===i?-v:v)),ff.map(f=>f.slice().reverse()),ss]));}
     return out.slice(0,MAXC);}
-  function build(model){
+  const bbox=vs=>{const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const v of vs)for(let k=0;k<3;k++){if(v[k]<lo[k])lo[k]=v[k];if(v[k]>hi[k])hi[k]=v[k];}return [lo,hi];};
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  // detail: "min"|"std"|"high"|"max" (если у модели нет своего поля detail), lod: 0..3
+  function build(model,detail,lod){
     if(!model||typeof model!=='object'||Array.isArray(model))throw new Error('AP1: ожидался JSON-объект');
     const parts=model.parts;if(!Array.isArray(parts)||!parts.length)throw new Error('AP1: нет деталей (parts)');
-    const meshes=[],errors=[];
-    parts.slice(0,MAXP).forEach((p,n)=>{if(!p||typeof p!=='object')return;const name=String(p.name||(p.type||'part')+'_'+n);
-      try{copies(p).forEach(([v,f,s],k)=>meshes.push({name:k?name+'.'+String(k).padStart(3,'0'):name,part:n,mat:p.mat,verts:v,faces:f,smooth:s,bevel:Math.max(0,num(p.bevel,0))}));}
+    lod=Math.max(0,Math.min(3,Math.trunc(num(lod,0))));
+    const D=dfac(model.detail!=null?model.detail:detail)*LOD_F[lod];
+    let meshes=[];const errors=[];
+    parts.slice(0,MAXP).forEach((p0,n)=>{if(!p0||typeof p0!=='object')return;const p=Object.assign({},p0,{_d:D}),t=String(p.type||'box').toLowerCase(),name=String(p.name||(p.type||'part')+'_'+n);
+      let bev=0;const bseg=D<4?2:3;
+      if(D>=1-1e-9&&t!=='box'&&t!=='cube'){if(p.bevel!=null)bev=Math.max(0,num(p.bevel,0));else if(D>=2&&t==='extrude'&&!p.flat)bev=Math.min(.2*Math.abs(num(p.depth,.1)),.006);}
+      try{copies(p).forEach(([v,f,s],k)=>meshes.push({name:k?name+'.'+String(k).padStart(3,'0'):name,part:n,mat:p.mat,verts:v,faces:f,smooth:s,bevel:bev,bevel_seg:bseg}));}
       catch(e){errors.push(name+': '+e.message);}});
     if(!meshes.length)throw new Error('AP1: ни одна деталь не построилась. '+errors.slice(0,5).join('; '));
+    if(LOD_CULL[lod]>0&&meshes.length>3){const bx=meshes.map(m=>bbox(m.verts)),glo=[0,1,2].map(k=>Math.min(...bx.map(b=>b[0][k]))),ghi=[0,1,2].map(k=>Math.max(...bx.map(b=>b[1][k]))),tot=dist(glo,ghi);
+      const keep=meshes.filter((m,i)=>dist(bx[i][0],bx[i][1])>=LOD_CULL[lod]*tot);if(keep.length)meshes=keep;}
     return {meshes,errors};}
+  const triCount=ms=>ms.reduce((n,m)=>n+m.faces.reduce((q,f)=>q+Math.max(0,f.length-2),0),0);
   const hex=(h,d=[.6,.6,.6])=>{h=String(h||'').trim().replace(/^#/,'');if(h.length===3)h=h.split('').map(c=>c+c).join('');const v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);return v.every(x=>isFinite(x))&&h.length>=6?v:d;};
-  return {build,hex,num,nrm,cross,sub,dot,add,euler,vec};
+  return {build,hex,num,nrm,cross,sub,dot,add,euler,vec,triCount,TIERS,LOD_F};
 })();
 // AP1 → three.js: одна деталь (со всеми копиями) = один меш; нормали как в Blender (гладко с острыми рёбрами > 40°)
 function ap1Tri(V,f,n){
@@ -986,8 +1024,13 @@ function ap1Floating(meshes){
     for(let j=i+1;j<n;j++){const b=B[j];if(a.lo[0]<=b.hi[0]+tol&&b.lo[0]<=a.hi[0]+tol&&a.lo[1]<=b.hi[1]+tol&&b.lo[1]<=a.hi[1]+tol&&a.lo[2]<=b.hi[2]+tol&&b.lo[2]<=a.hi[2]+tol)un(i,j);}}
   return [...new Set(B.filter((b,i)=>f(i)!==f(n)).map(b=>b.name))].slice(0,10);
 }
-function buildAP1(model){
-  const {meshes,errors}=AP1G.build(model),MD=model.materials&&typeof model.materials==='object'?model.materials:{},mats={};
+// детализация превью: мин / стандарт / высокая / макс (по умолчанию высокая), слишком тяжёлое автоматически упрощается
+const TIERN={min:'Мин',std:'Стандарт',high:'Высокая',max:'Макс'},TIERO=['min','std','high','max'],MAXTRI=450000;
+const curDetail=()=>AP1G.TIERS[S.detail]!==undefined?S.detail:'high',useLods=()=>S.lods!==false;
+function buildAP1(model,opt){
+  opt=opt||{};let tier=opt.detail||curDetail(),res;
+  for(;;){res=AP1G.build(model,tier,opt.lod||0);if(model.detail!=null||TIERO.indexOf(tier)<=0||AP1G.triCount(res.meshes)<=MAXTRI)break;tier=TIERO[TIERO.indexOf(tier)-1];}
+  const {meshes,errors}=res,MD=model.materials&&typeof model.materials==='object'?model.materials:{},mats={};
   const c01=v=>Math.max(0,Math.min(1,v));
   const mat=id=>{id=String(id);if(mats[id])return mats[id];const m=MD[id]&&typeof MD[id]==='object'?MD[id]:{};
     const mt=new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(...AP1G.hex(m.color),THREE.SRGBColorSpace),metalness:c01(AP1G.num(m.metal,0)),roughness:c01(AP1G.num(m.rough,.6)),side:THREE.DoubleSide});
@@ -1005,8 +1048,11 @@ function buildAP1(model){
   const me=new THREE.Mesh(geo,mlist.length===1?mlist[0]:mlist);me.name=g.name;g.add(me);
   const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const m of meshes)for(const v of m.verts)for(let k=0;k<3;k++){if(v[k]<lo[k])lo[k]=v[k];if(v[k]>hi[k])hi[k]=v[k];}
   g.userData.check={errors,floating:ap1Floating(meshes),lo,hi};
+  g.userData.detail=model.detail!=null&&AP1G.TIERS[model.detail]!==undefined?model.detail:tier;g.userData.lod=opt.lod||0;g.userData.tris=AP1G.triCount(meshes);
   return g;
 }
+// число треугольников на каждом LOD, посчитанное на устройстве (в ZIP цифры могут чуть отличаться после слияния в Blender)
+function lodLocal(ap){try{if((ap.parts||[]).length>150)return null;const t=ap.detail!=null?ap.detail:curDetail();return [0,1,2,3].map(l=>({lod:l,triangles:AP1G.triCount(AP1G.build(ap,t,l).meshes)}));}catch(e){return null;}}
 function groupStats(g){const box=new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());let tri=0;
   g.traverse(o=>{if(o.isMesh&&o.geometry){const gg=o.geometry;tri+=(gg.index?gg.index.count:gg.attributes.position.count)/3;}});
   return {triangles:Math.round(tri),size:[box.x,box.y,box.z]};}
@@ -1137,11 +1183,11 @@ async function proDesign(sp,o){
 }
 // самопроверка без ИИ: дубли → долой, низ модели → на землю; возвращает собранную группу
 function ap1Finalize(model){
-  const fixes=ap1Tidy(model);let g=buildAP1(model),c=g.userData.check;
+  const fixes=ap1Tidy(model);let c=buildAP1(model,{detail:'std'}).userData.check;  // проверки — на лёгкой версии, итог — в выбранной детализации
   if(Math.abs(c.lo[1])>.003&&!model.parts.some(p=>/y/i.test(String(p.mirror||'')))){const dy=c.lo[1];
     model.parts.forEach(p=>{const v=Array.isArray(p.pos)?p.pos.slice(0,3).map(x=>+x||0):[0,0,0];while(v.length<3)v.push(0);v[1]=+(v[1]-dy).toFixed(4);p.pos=v;});
-    g=buildAP1(model);c=g.userData.check;fixes.push('поставил на землю');}
-  return {g,c,fixes};
+    c=buildAP1(model,{detail:'std'}).userData.check;fixes.push('поставил на землю');}
+  return {g:buildAP1(model),c,fixes};
 }
 // убрать точные дубли деталей (одна и та же деталь дважды на одном месте)
 function ap1Tidy(model){
@@ -1220,8 +1266,14 @@ function parseMods(text,skip){
   w.forEach((x,i)=>{const r=REL.find(q=>q[0].test(x));if(!r||/^детал/.test(w[i+1]||''))return;
     let k=r[2];if(w[i-1]&&/^раз/.test(w[i-1])&&w[i-2]){const n=NUM[w[i-2]]||parseFloat(String(w[i-2]).replace(',','.'));if(n>1)k=r[2]>1?n:1/n;}
     if(sm&&r[1]==='all')return;ops.push({op:'scale',axis:r[1],k});desc.push(r[3]+(k!==r[2]?' ×'+(+(k>1?k:1/k).toFixed(2)):''));});
-  if(/low-?poly|лоу-?поли|низкополиг|угловат/.test(t)){ops.push({op:'lowpoly'});desc.push('low-poly');}
-  else if(/гладк|высокополиг|smooth|high-?poly|детальн/.test(t)){ops.push({op:'smooth'});desc.push('гладкая');}
+  const bud=t.match(/(\d[\d\s]*(?:[.,]\d+)?)\s*(к|k|тыс[а-яa-z]*)?\s*(?:треугол[а-яa-z]*|треуг[а-яa-z]*|полиг[а-яa-z]*|tris|polys?|triangles|faces)/);
+  if(bud){let n=parseFloat(bud[1].replace(/\s/g,'').replace(',','.'));if(bud[2])n*=1000;if(n>=50){ops.push({op:'budget',n:Math.round(n)});desc.push('до '+Math.round(n).toLocaleString('ru-RU')+' треуг.');}}
+  if(ops.some(o=>o.op==='budget')){/* бюджет полигонов уже задан */}
+  else if(/high-?poly|хай-?поли|высокополиг|(макс[а-яa-z]*|ультра|очень)\s+детал|максимальн[а-яa-z]*\s+(детал|качеств|полиг)|как\s+(в\s+|у\s+)?оригинал|точь\W+в\W+точь/.test(t)){ops.push({op:'detail',v:'max'});desc.push('детализация: макс (high-poly)');}
+  else if(/выс[а-яa-z]*\s+детал|подробн|детальн/.test(t)){ops.push({op:'detail',v:'high'});desc.push('детализация: высокая');}
+  else if(/мин[а-яa-z]*\s+детал|минимальн[а-яa-z]*\s+(детал|полиг)|минимум\s+полиг|мин-?поли|самая\s+лёгк|самая\s+легк/.test(t)){ops.push({op:'detail',v:'min'});desc.push('детализация: мин');}
+  else if(/low-?poly|лоу-?поли|низкополиг|угловат/.test(t)){ops.push({op:'lowpoly'});desc.push('low-poly');}
+  else if(/гладк|smooth/.test(t)){ops.push({op:'smooth'});desc.push('гладкая');}
   return {ops,desc};
 }
 // найти предмет в своей памяти: библиотека + модели с 👍
@@ -1267,7 +1319,10 @@ function applyOps(ap,ops){
     else if(o.op==='mat')editMat(ap,o.keys,(m,id)=>{if(!o.keys&&o.kind&&id.includes(o.kind))return null;
       if(o.mat.glow){m.emissive=m.color||'#ffffff';m.emit_strength=2;return m;}const n=Object.assign(m,o.mat);if(!o.mat.color)n.color=m.color;delete n.glow;return n;});
     else if(o.op==='remove'){const keep=ap.parts.filter(p=>!o.keys.some(k=>String(p.name||'').toLowerCase().includes(k)));if(keep.length===ap.parts.length)notes.push('у модели нет такой детали ('+o.keys[0]+')');else if(keep.length)ap.parts=keep;}
-    else if(o.op==='lowpoly')ap.parts.forEach(p=>{p.flat=true;if(!['box','cube','extrude'].includes(p.type))p.seg=Math.max(5,Math.round((+p.seg||16)*.55));});
+    else if(o.op==='detail'){ap.detail=o.v;if(o.v==='max'||o.v==='high')ap.parts.forEach(p=>{delete p.flat;});}
+    else if(o.op==='budget'){let pick='min',n=0;for(const k of ['max','high','std','min']){try{n=AP1G.triCount(AP1G.build(Object.assign({},ap,{detail:undefined}),k).meshes);}catch(e){continue;}if(n<=o.n){pick=k;break;}}
+      ap.detail=pick;notes.push('уложился в бюджет: детализация «'+TIERN[pick]+'», ≈'+n.toLocaleString('ru-RU')+' треуг.'+(n>o.n?' (меньше min не умею — это минимум)':''));}
+    else if(o.op==='lowpoly'){ap.detail='std';ap.parts.forEach(p=>{p.flat=true;if(!['box','cube','extrude'].includes(p.type))p.seg=Math.max(5,Math.round((+p.seg||16)*.55));});}
     else if(o.op==='smooth')ap.parts.forEach(p=>{delete p.flat;if(!['box','cube','extrude'].includes(p.type))p.seg=Math.min(48,Math.round((+p.seg||16)*1.5));});
     else if(o.op==='scale'||o.op==='size'){const B=apBounds(ap);if(!B)continue;const d=B.size,L=d.indexOf(Math.max(...d)),s=[1,1,1];
       if(o.op==='size'){const ax=o.dim==='y'?1:o.dim==='x'?0:L,k=o.m/Math.max(1e-6,d[ax]);s.fill(k);}
@@ -1290,7 +1345,7 @@ async function coreReply(text){
   if(/^(привет|здравств|здаров|хай|йо\b|hello|hi\b|hey|добр(ый|ое|ой)\s)/.test(t)&&t.split(/\s+/).length<5)
     return {text:'Привет! Я ai-pro-1 — твой ИИ для 3D-моделей. Мой мозг работает прямо на этом устройстве и не тратит токены. Скажи, что сделать: например «калаш с золотым стволом», «каменная печь», «деревянный ящик побольше».'};
   if(/(кто ты|ты кто|что ты|что умеешь|что можешь|какой.*мозг|чей.*мозг|свой мозг|помощь|^help)/.test(t))
-    return {text:'Я **ai-pro-1** — свой ИИ, без чужого «мозга». Работаю прямо на устройстве, токены не трачу:\n- понимаю просьбу по-русски и по-английски;\n- нахожу в своей памяти, как устроен предмет (сейчас знаю **'+knownList().length+'**: '+knownList().slice(0,14).join(', ')+(knownList().length>14?' и др.':'')+');\n- меняю его как скажешь: размер («2 метра», «длиннее», «в 2 раза больше»), цвет и материал («золотой ствол», «каменный»), «без прицела», «low-poly», «ещё вариант»;\n- собираю одной цельной моделью и отправляю в Blender за ZIP.\nУчусь на 👍: понравившиеся модели запоминаю и делаю похожие сам.'+(tc?' Новые предметы, которых я не знаю, может показать учитель «'+tc.name+'» (тратит свои токены).':' Новые предметы я пока не знаю — их можно показать через учителя (⚙).')};
+    return {text:'Я **ai-pro-1** — свой ИИ, без чужого «мозга». Работаю прямо на устройстве, токены не трачу:\n- понимаю просьбу по-русски и по-английски;\n- нахожу в своей памяти, как устроен предмет (сейчас знаю **'+knownList().length+'**: '+knownList().slice(0,14).join(', ')+(knownList().length>14?' и др.':'')+');\n- меняю его как скажешь: размер («2 метра», «длиннее», «в 2 раза больше»), цвет и материал («золотой ствол», «каменный»), «без прицела», «low-poly», «high-poly», «до 5000 треугольников», «ещё вариант»;\n- детализация как у игровых моделей: мин → макс (⚙) и LOD0–LOD3 в ZIP;\n- собираю одной цельной моделью и отправляю в Blender за ZIP.\nУчусь на 👍: понравившиеся модели запоминаю и делаю похожие сам.'+(tc?' Новые предметы, которых я не знаю, может показать учитель «'+tc.name+'» (тратит свои токены).':' Новые предметы я пока не знаю — их можно показать через учителя (⚙).')};
   if(/^(спасибо|спс|благодар|круто|класс|супер|отлично|норм|thanks|thank)/.test(t))return {text:'Пожалуйста! Если модель удачная — поставь 👍, я её запомню.'};
   if(/(что ты знаешь|список|какие (модели|предметы)|что можешь сделать)/.test(t))return {text:'Я умею: '+knownList().join(', ')+'.\nК любому можно добавить изменения: размер, цвет, материал, «без …», low-poly.'};
   const last=lastModelCard(),lc=last&&last.spec&&last.spec.core,obj=coreFind(t),vary=VARY.test(t),
@@ -1430,7 +1485,7 @@ $('chat').onclick=e=>{
     if(innerWidth<=760)setTab('create');if(rb.dataset.js)generate({code:c.c});else generate({script:c.c});return;}
   const s=e.target.closest('.sugg button');if(s){$('cInp').value=s.textContent;send();return;}
   const bld=e.target.closest('[data-build]');if(bld){try{buildModel(JSON.parse(bld.dataset.build));}catch(err){toast('Не удалось прочитать предложение');}return;}
-  const ma=e.target.closest('[data-m]');if(ma){modelAction(ma.dataset.m,ma.dataset.id);return;}
+  const ma=e.target.closest('[data-m]');if(ma){modelAction(ma.dataset.m,ma.dataset.id,ma.dataset.lv);return;}
   const a=e.target.closest('[data-spec],[data-specgo]');if(!a)return;
   try{applySpec(JSON.parse(a.dataset.spec||a.dataset.specgo));if(a.dataset.specgo)generate();if(innerWidth<=760)setTab('create');}catch(err){toast('Не удалось прочитать задание');}
 };
@@ -1453,9 +1508,11 @@ function modelCard(m){
   const st=m.stats?`${Number(m.stats.triangles||0).toLocaleString('ru-RU')} треуг. · ${m.stats.size?m.stats.size.map(x=>(+x).toFixed(2)).join(' × ')+' м':''}${m.own?' · свой мозг, 0 токенов':m.tok?' · мозг ≈ '+fmtK(m.tok)+' ток.':''}`:'';
   return `<div class="mc${err?' err':''}" id="mc_${m.id}"><div class="pv${run?' run':''}" style="${m.img?'background-image:url('+m.img+')':''}">${m.img?'':run?'Собираю…':err?'Не получилось':''}</div>
     <div class="bd"><div class="nm">${esc(m.name)}${eng?'<small>'+eng+'</small>':''}</div>
-    <div class="sg">${esc(err?m.error:run?m.stage:(st||'Готово')+(m.note?'\n'+m.note:''))}</div>
-    ${run?`<div class="bar"><i data-mp="${m.id}" style="width:${m.progress||3}%;position:relative;overflow:hidden"></i></div><div class="sg" data-mt="${m.id}" style="font:11.5px ui-monospace,Menlo,monospace"></div>`:''}<div class="acts">${acts}</div></div></div>`;
+    <div class="sg">${esc(err?m.error:run?m.stage:(st||'Готово')+(m.note?'\n'+m.note:'')+lodLine(m))}</div>
+    ${run?`<div class="bar"><i data-mp="${m.id}" style="width:${m.progress||3}%;position:relative;overflow:hidden"></i></div><div class="sg" data-mt="${m.id}" style="font:11.5px ui-monospace,Menlo,monospace"></div>`:''}<div class="acts">${acts}</div>${lvRow(m)}</div></div>`;
 }
+const lodLine=m=>{const L=m.lods||m.lodsLocal;if(!m.ap1||!L||!L.length)return '';return '\nДетализация: '+(TIERN[m.ap1.detail!=null?m.ap1.detail:curDetail()]||'—')+' · LOD: '+L.map(x=>'L'+x.lod+' '+Number(x.triangles||0).toLocaleString('ru-RU')).join(' · ')+(m.lods?' треуг. (в ZIP)':' треуг. (~)');};
+const lvRow=m=>m.ap1&&m.status==='done'?`<div class="acts" style="margin-top:6px">${[['min','Мин'],['std','Станд.'],['high','Высок.'],['max','Макс'],['l1','LOD1'],['l2','LOD2'],['l3','LOD3']].map(([k,t])=>`<button class="b${m.view===k?' pri':''}" data-m="lv" data-lv="${k}" data-id="${m.id}" title="Показать этот уровень детализации во вьюпорте">${t}</button>`).join('')}</div>`:'';
 const MT={};
 setInterval(()=>{document.querySelectorAll('[data-mt]').forEach(el=>{const id=el.dataset.mt,m=S.chat.find(x=>x.id===id);if(!m||m.status!=='running')return;
   const t=MT[id]||(MT[id]={t0:Date.now(),p:-1,pt:0});if(m.progress!==t.p){t.p=m.progress;t.pt=Date.now();}
@@ -1529,14 +1586,14 @@ async function proBuild(m,spec,sp,ctl){
   if(ctl.stop)throw new Error('Отменено');
   const ap=r.model;r.g.name=m.name;setModel(r.g,m.name);lastPro={id:m.id,title:m.name,prompt:sp.prompt,ap1:ap};
   const st=groupStats(r.g),info=proInfo(r);
-  updCard(m,{ap1:ap,img:thumb(),stats:st,tok:r.tokens,own:!!r.own,progress:60,stage:'Модель готова в превью. Blender упаковывает ZIP…'});
+  updCard(m,{ap1:ap,img:thumb(),stats:st,lods:null,lodsLocal:lodLocal(ap),view:'',tok:r.tokens,own:!!r.own,progress:60,stage:'Модель готова в превью. Blender упаковывает ZIP…'});
   addHist({name:m.name,kind:PRO,ap1:ap,prompt:sp.prompt,spec:sp});
   if(S.backend&&(!CAPS||!CAPS.blender))await loadCaps();
   if(S.backend&&CAPS&&CAPS.blender){
-    try{const j=await serverJob({mode:'blender',engine:'blender',ap1:ap,pack:true,prompt:sp.prompt},ctl,(t,p)=>updCard(m,{stage:t,progress:Math.max(60,p)}));
+    try{const j=await serverJob({mode:'blender',engine:'blender',ap1:ap,pack:true,prompt:sp.prompt,detail:curDetail(),lods:useLods()},ctl,(t,p)=>updCard(m,{stage:t,progress:Math.max(60,p)}));
       if(j.status!=='done')throw new Error(j.error||'ошибка на сервере');
       const base=normB(S.backend);
-      updCard(m,{status:'done',url:new URL(j.result_url,base).href,zip:j.zip_url?new URL(j.zip_url,base).href:'',stats:j.stats&&j.stats.triangles?j.stats:st,note:'Собрано в Blender'+(j.note?'\n'+j.note:'')+info});}
+      updCard(m,{status:'done',url:new URL(j.result_url,base).href,zip:j.zip_url?new URL(j.zip_url,base).href:'',lods:j.lods||null,stats:j.stats&&j.stats.triangles?j.stats:st,note:'Собрано в Blender'+(j.note?'\n'+j.note:'')+info});}
     catch(e){if(ctl.stop)throw e;let msg=e.message;if(/fetch|Load failed|NetworkError/i.test(msg))msg=await diag();
       updCard(m,{status:'done',note:'ZIP не собран: '+msg.split('\n')[0]+'\nМодель в превью — GLB можно скачать.'+info});}
   }else updCard(m,{status:'done',note:(S.backend?'Blender недоступен — модель собрана на устройстве':'Сервер не подключён — модель собрана на устройстве (⚙ → сервер, чтобы получать ZIP)')+info});
@@ -1558,8 +1615,10 @@ async function serverJob(body,ctl,onSt){
     onSt(j.stage||'Blender работает…',j.progress||0);
   }
 }
-function modelAction(a,id){
+function modelAction(a,id,lv){
   const m=S.chat.find(x=>x.id===id&&x.kind==='model');if(!m)return;
+  if(a==='lv'&&m.ap1){if(!need3d())return;try{const o=/^l\d$/.test(lv)?{lod:+lv[1]}:{detail:lv},g=buildAP1(m.ap1,o);setModel(g,m.name);
+      updCard(m,{view:lv});toast((o.lod?'LOD'+o.lod:'Детализация: '+TIERN[lv])+' · '+g.userData.tris.toLocaleString('ru-RU')+' треуг.');}catch(err){toast('Не удалось собрать: '+err.message);}return;}
   if(a==='stop'){if(RUNS[id])RUNS[id].stop=true;return;}
   if(a==='retry'){buildModel(m.spec,m);return;}
   if(a==='like'){proLike({id:m.id,title:m.name,prompt:(m.spec&&m.spec.prompt)||m.name,ap1:m.ap1,src:m.spec&&m.spec.core&&m.spec.core.id});updCard(m,{liked:true});return;}

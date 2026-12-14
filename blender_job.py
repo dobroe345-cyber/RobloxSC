@@ -6,6 +6,8 @@ job.json:
                     "ap1"     — собрать модель из описания AP1 (формат ai-pro-1, см. ap1_geom.py)
   script:           код Python (для op=script)
   model:            JSON-модель AP1 (для op=ap1)
+  detail:           детализация AP1: "min" | "std" | "high" | "max" (если у модели нет своего поля detail)
+  lod:              уровень LOD 0..3 (0 — полная модель; дальше — меньше полигонов и без мелких деталей)
   input:            путь к GLB (для op=process)
   out_glb:          куда сохранить GLB для просмотра
   out_extra:        доп. файл (fbx / obj / blend / usdz / stl), необязательно
@@ -128,7 +130,7 @@ def export_extra(path):
 def build_ap1(model):
     """AP1 (Y — вверх) -> объекты Blender (Z — вверх). Одна деталь/копия = один объект, затем всё объединяется."""
     import ap1_geom
-    meshes, errors = ap1_geom.build(model)
+    meshes, errors = ap1_geom.build(model, args.get("detail"), args.get("lod") or 0)
 
     def lin(rgb):  # цвета AP1 — sRGB (#rrggbb), а Blender ждёт линейные значения
         return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
@@ -180,7 +182,7 @@ def build_ap1(model):
         if mm["bevel"] > 0:
             bv = ob.modifiers.new("Bevel", "BEVEL")
             bv.width = mm["bevel"]
-            bv.segments = 2
+            bv.segments = int(mm.get("bevel_seg") or 2)
             bv.limit_method = "ANGLE"
             bv.angle_limit = math.radians(35)
         objs.append(ob)

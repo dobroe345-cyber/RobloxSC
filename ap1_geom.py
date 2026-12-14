@@ -10,6 +10,12 @@ import math
 MAX_PARTS = 400
 MAX_COPIES = 2000
 
+# Детализация (как у игровых моделей): мин / стандарт / высокая (high-poly) / макс. Множитель числа сегментов у круглых деталей.
+TIERS = {"min": 0.5, "std": 1.0, "high": 2.0, "max": 4.0}
+# LOD: относительный множитель детализации и доля размера модели, ниже которой мелкие детали отбрасываются
+LOD_F = (1.0, 0.5, 0.25, 0.12)
+LOD_CULL = (0.0, 0.0, 0.03, 0.08)
+
 
 # ---------- векторная мелочь ----------
 def _num(v, d=0.0):
@@ -18,6 +24,32 @@ def _num(v, d=0.0):
         return f if math.isfinite(f) else d
     except (TypeError, ValueError):
         return d
+
+
+def detail_factor(v):
+    """"min"/"std"/"high"/"max" или число 0.25..6 -> множитель детализации."""
+    if isinstance(v, str) and v.strip().lower() in TIERS:
+        return TIERS[v.strip().lower()]
+    f = _num(v, 1.0) if not isinstance(v, str) else 1.0
+    return max(0.25, min(6.0, f))
+
+
+def _rd(x):
+    return int(math.floor(x + 0.5))
+
+
+def _segs(p, key, default, lo, hi, floor):
+    """Число сегментов с учётом детализации p["_d"]. Явный seg <= 6 — осознанная грань (ромб клинка, шестигранник), не трогаем."""
+    d = _num(p.get("_d"), 1.0)
+    raw = p.get(key)
+    base = _num(raw, default)
+    if raw is not None and base <= 6:
+        return int(max(lo, min(hi, base)))
+    if p.get("flat") and d > 1:
+        d = 1.0
+    v = int(base) if d == 1 else _rd(base * d)
+    lo_eff = lo if d >= 1 else max(lo, min(floor, int(base)))
+    return int(max(lo_eff, min(hi, v)))
 
 
 def _vec(v, d=(0.0, 0.0, 0.0)):
@@ -102,8 +134,69 @@ def _revolve(profile, seg, smooth=True):
     return verts, faces, sm, rings
 
 
+def _box_r(p):
+    """Радиус скругления рёбер коробки: явный bevel или авто на высокой детализации."""
+    w, h, d = _vec(p.get("size"), (1, 1, 1))
+    k = _num(p.get("_d"), 1.0)
+    mn = min(abs(w), abs(h), abs(d))
+    if k < 1 - 1e-9 or mn <= 1e-6:
+        return 0.0
+    b = p.get("bevel")
+    if b is None:
+        if k < 2 or p.get("flat"):
+            return 0.0
+        r = min(0.2 * mn, 0.008)
+    else:
+        r = _num(b, 0.0)
+    r = min(r, 0.45 * mn)
+    return r if r > 1e-5 else 0.0
+
+
+def _rbox(size, r, m):
+    """Коробка со скруглёнными рёбрами: m шагов на 45° у каждого угла. Вершины на рёбрах граней общие (цельная сетка)."""
+    h = [abs(size[0]) / 2, abs(size[1]) / 2, abs(size[2]) / 2]
+    cs = [r * math.tan(math.pi / 4 * k / m) for k in range(m + 1)]
+    L = [[-(h[a] - r) - c for c in reversed(cs)] + [(h[a] - r) + c for c in cs] for a in range(3)]
+    verts, faces, index = [], [], {}
+
+    def vid(q):
+        inner = [max(-(h[k] - r), min(h[k] - r, q[k])) for k in range(3)]
+        dv = [q[k] - inner[k] for k in range(3)]
+        l = math.sqrt(dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2])
+        o = tuple(inner[k] + dv[k] / l * r for k in range(3)) if l > 1e-12 else tuple(q)
+        key = tuple(int(math.floor(x * 1e7 + 0.5)) for x in o)
+        i = index.get(key)
+        if i is None:
+            i = index[key] = len(verts)
+            verts.append(o)
+        return i
+
+    for a in range(3):
+        b, c = (a + 1) % 3, (a + 2) % 3
+        for sg in (1, -1):
+            ids = []
+            for i in range(len(L[b])):
+                row = []
+                for j in range(len(L[c])):
+                    q = [0.0, 0.0, 0.0]
+                    q[a] = sg * h[a]
+                    q[b] = L[b][i]
+                    q[c] = L[c][j]
+                    row.append(vid(q))
+                ids.append(row)
+            for i in range(len(L[b]) - 1):
+                for j in range(len(L[c]) - 1):
+                    f = [ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]]
+                    faces.append(f if sg > 0 else f[::-1])
+    return verts, faces, [True] * len(faces)
+
+
 def box(p):
     w, h, d = _vec(p.get("size"), (1, 1, 1))
+    r = _box_r(p)
+    if r > 0:
+        k = _num(p.get("_d"), 1.0)
+        return _rbox((w, h, d), r, 1 if k < 2 else (2 if k < 4 else 3))
     x, y, z = w / 2, h / 2, d / 2
     v = [(-x, -y, -z), (x, -y, -z), (x, y, -z), (-x, y, -z), (-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)]
     f = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 4, 7, 3]]
@@ -111,7 +204,7 @@ def box(p):
 
 
 def cylinder(p, cone=False):
-    seg = int(max(3, min(64, _num(p.get("seg"), 16))))
+    seg = _segs(p, "seg", 16, 3, 128, 5)
     h = _num(p.get("h"), 1.0)
     r = _num(p.get("r"), 0.5)
     rt = 0.0 if cone else _num(p.get("r_top"), r)
@@ -127,7 +220,7 @@ def cylinder(p, cone=False):
 
 
 def sphere(p):
-    seg = int(max(6, min(64, _num(p.get("seg"), 16))))
+    seg = _segs(p, "seg", 16, 6, 128, 6)
     r = _num(p.get("r"), 0.5)
     n = max(3, seg // 2)
     prof = [(r * math.sin(math.pi * i / n), -r * math.cos(math.pi * i / n)) for i in range(n + 1)]
@@ -138,7 +231,7 @@ def sphere(p):
 
 
 def capsule(p):
-    seg = int(max(6, min(64, _num(p.get("seg"), 16))))
+    seg = _segs(p, "seg", 16, 6, 128, 6)
     r = _num(p.get("r"), 0.2)
     h = max(2 * r, _num(p.get("h"), 1.0))
     q = max(2, seg // 4)
@@ -152,7 +245,7 @@ def capsule(p):
 
 
 def lathe(p):
-    seg = int(max(3, min(64, _num(p.get("seg"), 16))))
+    seg = _segs(p, "seg", 16, 3, 128, 5)
     prof = [(max(0.0, _num(a[0])), _num(a[1])) for a in (p.get("profile") or []) if isinstance(a, (list, tuple)) and len(a) >= 2]
     if len(prof) < 2:
         raise ValueError("lathe: в profile нужно минимум 2 точки [r, y]")
@@ -175,8 +268,8 @@ def lathe(p):
 def torus(p):
     R = _num(p.get("R"), 0.5)
     r = _num(p.get("r"), 0.1)
-    seg = int(max(6, min(96, _num(p.get("seg"), 24))))
-    tseg = int(max(3, min(32, _num(p.get("tseg"), 8))))
+    seg = _segs(p, "seg", 24, 6, 192, 8)
+    tseg = _segs(p, "tseg", 8, 3, 64, 4)
     arc = max(1.0, min(360.0, _num(p.get("arc"), 360)))
     closed = arc >= 359.99
     n = seg if closed else seg + 1
@@ -219,8 +312,8 @@ def tube(p):
         raise ValueError("tube: в points нужно минимум 2 точки [x, y, z]")
     r = _num(p.get("r"), 0.02)
     r_end = _num(p.get("r_end"), r)
-    seg = int(max(3, min(32, _num(p.get("seg"), 10))))
-    per = int(max(1, min(24, _num(p.get("smooth_steps"), 8))))
+    seg = _segs(p, "seg", 10, 3, 64, 5)
+    per = _segs(p, "smooth_steps", 8, 1, 48, 2)
     path = _catmull(pts, per) if p.get("curve", True) else pts
     # параллельный перенос рамки
     T = [_norm(_sub(path[min(i + 1, len(path) - 1)], path[max(i - 1, 0)])) for i in range(len(path))]
@@ -319,7 +412,7 @@ def part_copies(p):
         f = [list(reversed(x)) for x in f]
     if p.get("flat"):
         s = [False] * len(s)
-    elif p.get("smooth") is False or SMOOTH_DEFAULT.get(t) is False:
+    elif p.get("smooth") is False or (SMOOTH_DEFAULT.get(t) is False and not (t in ("box", "cube") and _box_r(p) > 0)):
         s = [False] * len(s)
     base = _transform(_axis(t, p.get("axis"), v), p)
     copies = [base]
@@ -344,27 +437,57 @@ def part_copies(p):
     return out[:MAX_COPIES]
 
 
-def build(model):
-    """model (dict AP1) -> список мешей: {name, mat, verts, faces, smooth, bevel}."""
+def _bbox(verts):
+    lo = [min(v[k] for v in verts) for k in range(3)]
+    hi = [max(v[k] for v in verts) for k in range(3)]
+    return lo, hi
+
+
+def build(model, detail=None, lod=0):
+    """model (dict AP1) -> список мешей: {name, mat, verts, faces, smooth, bevel, bevel_seg}.
+    detail — "min"/"std"/"high"/"max" (или число), если у модели нет своего поля "detail"; lod 0..3 — уровень LOD."""
     if not isinstance(model, dict):
         raise ValueError("AP1: ожидался JSON-объект")
     parts = model.get("parts")
     if not isinstance(parts, list) or not parts:
         raise ValueError("AP1: нет деталей (parts)")
+    lod = int(max(0, min(3, _num(lod, 0))))
+    D = detail_factor(model.get("detail") if model.get("detail") is not None else detail) * LOD_F[lod]
     meshes, errors = [], []
-    for n, p in enumerate(parts[:MAX_PARTS]):
-        if not isinstance(p, dict):
+    for n, p0 in enumerate(parts[:MAX_PARTS]):
+        if not isinstance(p0, dict):
             continue
+        p = dict(p0, _d=D)
+        t = str(p.get("type", "box")).lower()
         name = str(p.get("name") or "%s_%d" % (p.get("type", "part"), n))
+        # фаска для Blender (модификатор): коробки скругляются самой геометрией, остальным — на высокой детализации
+        bev, bseg = 0.0, (2 if D < 4 else 3)
+        if D >= 1 - 1e-9 and t not in ("box", "cube"):
+            if p.get("bevel") is not None:
+                bev = max(0.0, _num(p.get("bevel"), 0.0))
+            elif D >= 2 and t == "extrude" and not p.get("flat"):
+                bev = min(0.2 * abs(_num(p.get("depth"), 0.1)), 0.006)
         try:
             for k, (v, f, s) in enumerate(part_copies(p)):
                 meshes.append({"name": name if k == 0 else "%s.%03d" % (name, k), "mat": p.get("mat"), "verts": v,
-                               "faces": f, "smooth": s, "bevel": max(0.0, _num(p.get("bevel"), 0.0))})
+                               "faces": f, "smooth": s, "bevel": bev, "bevel_seg": bseg})
         except Exception as e:
             errors.append("%s: %s" % (name, e))
     if not meshes:
         raise ValueError("AP1: ни одна деталь не построилась. " + "; ".join(errors[:5]))
+    if LOD_CULL[lod] > 0 and len(meshes) > 3:  # на дальних LOD мелкие детали не нужны
+        boxes = [_bbox(m["verts"]) for m in meshes]
+        glo = [min(b[0][k] for b in boxes) for k in range(3)]
+        ghi = [max(b[1][k] for b in boxes) for k in range(3)]
+        total = math.dist(glo, ghi)
+        keep = [m for m, b in zip(meshes, boxes) if math.dist(b[0], b[1]) >= LOD_CULL[lod] * total]
+        if keep:
+            meshes = keep
     return meshes, errors
+
+
+def tri_count(meshes):
+    return sum(max(0, len(f) - 2) for m in meshes for f in m["faces"])
 
 
 def hex_rgb(h, d=(0.6, 0.6, 0.6)):
