@@ -348,7 +348,11 @@ def ap1_run(job, s, fmt, pack, h, lod, limit=240):
     Возвращает (spec, rep, d, заметка о цельности)."""
     kw = dict(model=s["ap1"], fmt=fmt, pack=pack, height_m=h, detail=s.get("detail"), lod=lod)
     note = ""
-    if s.get("solid", True) and len(s["ap1"].get("parts") or []) > 1:
+    parts = s["ap1"].get("parts") or []
+    meshes_only = bool(parts) and all(isinstance(p, dict) and p.get("type") == "mesh" for p in parts)
+    if meshes_only:
+        note = "Выученная сетка: форма повторена как в примере, без слияния деталей."
+    if s.get("solid", True) and len(parts) > 1 and not meshes_only:
         try:  # сначала пробуем одну цельную сетку; если не вышло или завис — собираем из деталей
             spec, rep, d = run_blender(job, "ap1", limit=limit, solid=True, **kw)
         except Cancelled:

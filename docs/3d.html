@@ -356,7 +356,7 @@ a.b{color:var(--text)}a.b.pri{color:#fff}
   <section id="right">
     <div class="rh"><svg class="i"><use href="#i-msg"/></svg><span id="rhName">Агент</span><div class="sp"></div><label class="autob" title="Собирать модель сразу, без кнопки «Собрать»">Авто-сборка<span class="sw"><input type="checkbox" id="autoB"><span></span></span></label><button class="ib" id="clrChat" title="Очистить чат"><svg class="i"><use href="#i-trash"/></svg></button></div>
     <div id="chat"></div>
-    <div class="cbox"><div class="cin"><textarea id="cInp" rows="1" placeholder="Опишите, что нужно смоделировать…"></textarea><button id="cSend" aria-label="Отправить"><svg class="i"><use href="#i-send"/></svg></button></div></div>
+    <div class="cbox"><div class="cin"><textarea id="cInp" rows="1" placeholder="Опишите, что нужно смоделировать…"></textarea><button class="ib" id="cLearn" type="button" title="Научить ai-pro-1 на примере (GLB / OBJ)" aria-label="Научить на примере" style="font-size:18px">📚</button><input type="file" id="cLearnFile" accept=".glb,.gltf,.obj" hidden><button id="cSend" aria-label="Отправить"><svg class="i"><use href="#i-send"/></svg></button></div></div>
   </section>
 </div>
 
@@ -717,7 +717,7 @@ async function runPro(sp){
     if(S.backend&&(!CAPS||!CAPS.blender))await loadCaps();
     if(S.backend&&CAPS&&CAPS.blender){
       st('Модель готова в превью. Blender упаковывает ZIP…',60);
-      try{const j=await serverJob({mode:'blender',engine:'blender',ap1:ap,pack:true,prompt:sp.prompt,detail:curDetail(),lods:useLods()},job,(t,p)=>st(t,Math.max(60,p)));
+      try{const j=await serverJob({mode:'blender',engine:'blender',ap1:withMeshes(ap),pack:true,prompt:sp.prompt,detail:curDetail(),lods:useLods()},job,(t,p)=>st(t,Math.max(60,p)));
         if(j.status!=='done')throw new Error(j.error||'ошибка на сервере');dl=new URL(j.zip_url||j.result_url,normB(S.backend)).href;}
       catch(e){if(job.stop)throw e;note='\nZIP не собран: '+e.message.split('\n')[0];}
     }else note=S.backend?'\nBlender недоступен — модель собрана на устройстве':'';
@@ -821,6 +821,7 @@ function openCfg(){
   <div class="row2"><div><div class="lab">Детализация моделей (мин → макс)</div><select class="sel" id="cDetail" style="width:100%;max-width:none">${opt('min','Мин — low-poly, лёгкая',curDetail()==='min')+opt('std','Стандарт',curDetail()==='std')+opt('high','Высокая (high-poly) — скруглённые рёбра, гладкие круглые детали',curDetail()==='high')+opt('max','Макс — самая подробная, тяжелее',curDetail()==='max')}</select></div>
   <div><div class="lab">LOD в ZIP (как у игровых моделей)</div><select class="sel" id="cLods" style="width:100%;max-width:none">${opt('1','Да — LOD0, LOD1, LOD2, LOD3',useLods())+opt('0','Нет — только основная модель',!useLods())}</select></div></div>
   <div class="note" style="text-align:left">В просьбе можно сказать «high-poly», «low-poly», «до 5000 треугольников» — это перекроет настройку для этой модели. Больше полигонов делает формы глаже и рёбра скруглёнными, но не добавляет деталей, которых нет в эталоне.</div>
+  <div class="lab" style="margin-top:10px">Выученные примеры (📚)</div><div id="learnList"></div>
   <div class="note" id="memNote" style="text-align:left">${memNote()}</div>
   <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="b" data-c="ds">⇩ Датасет (JSONL)</button><button class="b" data-c="memclr">Очистить память</button></div>
   <div style="border-top:1px solid var(--border);margin:16px 0 12px"></div>
@@ -836,12 +837,14 @@ POST /3d/jobs/abc/cancel
 GET  /3d/health         → {"ok":true,"generator":"blender"}</pre>
   <div id="bRes" class="note" style="text-align:left"></div>
   <div class="acts"><button class="b" data-c="test">Проверить</button><button class="b" data-c="x">Отмена</button><button class="b pri" data-c="save">Сохранить</button></div></div>`;
+  renderLearnedList();
 }
 $('modal').onclick=async e=>{
   if(e.target.id==='modal'){$('modal').classList.add('hidden');return;}
   const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
   if(c==='x')$('modal').classList.add('hidden');
   if(c==='ds'){exportDataset();return;}
+  if(c==='forget'){if(confirm('Забыть этот пример?'))deleteLearned(b.dataset.id).then(renderLearnedList);return;}
   if(c==='memclr'){if(!confirm('Забыть все модели с 👍 и замечания? Эталонная библиотека останется.'))return;MEM.models=[];MEM.lessons=[];saveMem();$('memNote').innerHTML=memNote();toast('Память ai-pro-1 очищена');return;}
   if(c==='save'){S.backend=$('bUrl').value.trim().replace(/\/+$/,'');S.btoken=$('bTok').value.trim();S.slotId=$('cSlot').value;if($('cBrain').value)S.brainId=$('cBrain').value;S.brain2Id=$('cBrain2').value;if($('cDetail'))S.detail=$('cDetail').value;if($('cLods'))S.lods=$('cLods').value==='1';save();syncForm();fillSlots();renderCaps();if(!S.chat.length)renderChat();$('modal').classList.add('hidden');toast(S.backend?'Сервер сохранён':'Сервер отключён');loadCaps();}
   if(c==='test'){const u=normB($('bUrl').value),r=$('bRes');if(!u){r.textContent='Введите адрес';return;}r.textContent='Проверяю… (Render может просыпаться до минуты)';
@@ -854,6 +857,7 @@ const memNote=()=>{const s=MEM.stats;return 'Выучено моделей (👍
   '<br>Токены тратит мозг у своего провайдера; когда баланс кончится, ai-pro-1 переключится на запасной мозг. Память хранится на этом устройстве. Датасет — чтобы потом дообучить свою модель и сделать API.';};
 
 // ---------- AP1: формат моделей ai-pro-1. Точный порт ap1_geom.py — в браузере та же геометрия, что и в Blender ----------
+const MESHDB={};  // выученные сетки: ref -> {v:[x,y,z,…], f:[a,b,c,…]} (в памяти; на диске — IndexedDB)
 const AP1G=(()=>{
   const PI=Math.PI,MAXP=400,MAXC=2000;
   // детализация как у игровых моделей: мин / стандарт / высокая / макс + LOD (то же, что TIERS/LOD_F в ap1_geom.py)
@@ -864,7 +868,7 @@ const AP1G=(()=>{
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const nrm=a=>{const l=Math.sqrt(dot(a,a));return l>1e-12?mul(a,1/l):[0,1,0];};
   const ci=(v,lo,hi,d)=>Math.trunc(Math.max(lo,Math.min(hi,num(v,d))));
-  const dfac=v=>{if(typeof v==='string'){const k=v.trim().toLowerCase();return TIERS[k]!==undefined?TIERS[k]:1;}return Math.max(.25,Math.min(6,num(v,1)));};
+  const dfac=v=>{if(typeof v==='string'){const k=v.trim().toLowerCase();return TIERS[k]!==undefined?TIERS[k]:1;}return Math.max(.02,Math.min(6,num(v,1)));};
   const rd=x=>Math.floor(x+.5);
   // число сегментов с учётом детализации p._d; явный seg <= 6 — осознанная грань (ромб клинка, шестигранник)
   function segs(p,key,def,lo,hi,floor){let d=num(p._d,1);const raw=p[key],base=num(raw,def);
@@ -952,7 +956,27 @@ const AP1G=(()=>{
     for(let i=0;i<n;i++){F[0].push(i);F[1].push(2*n-1-i);}
     for(let i=0;i<n;i++){const j=(i+1)%n;F.push([i+n,j+n,j,i]);}
     return [V,F,Array(F.length).fill(false)];}
-  const TYPES={box,cube:box,cylinder:p=>cylinder(p,false),cone:p=>cylinder(p,true),sphere,capsule,lathe,torus,tube,extrude};
+  // упрощение сетки кластеризацией вершин (то же, что _cluster в ap1_geom.py)
+  function cluster(V,F,ratio){const n=F.length,target=Math.max(4,Math.trunc(n*ratio));if(ratio>=.999||n<=target||!V.length)return [V,F];
+    const lo=[0,1,2].map(k=>{let m=Infinity;for(const v of V)if(v[k]<m)m=v[k];return m;}),hi=[0,1,2].map(k=>{let m=-Infinity;for(const v of V)if(v[k]>m)m=v[k];return m;}),ext=Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]);
+    if(ext<=0)return [V,F];
+    const run=cell=>{const ids=new Map(),sums=[],cnt=[],vm=new Array(V.length);
+      for(let j=0;j<V.length;j++){const v=V[j],key=Math.floor((v[0]-lo[0])/cell)+','+Math.floor((v[1]-lo[1])/cell)+','+Math.floor((v[2]-lo[2])/cell);let i=ids.get(key);
+        if(i===undefined){i=sums.length;ids.set(key,i);sums.push([0,0,0]);cnt.push(0);}sums[i][0]+=v[0];sums[i][1]+=v[1];sums[i][2]+=v[2];cnt[i]++;vm[j]=i;}
+      const nf=[];for(const f of F){const a=vm[f[0]],b=vm[f[1]],c=vm[f[2]];if(a!==b&&b!==c&&a!==c)nf.push([a,b,c]);}
+      return [sums.map((q,i)=>[q[0]/cnt[i],q[1]/cnt[i],q[2]/cnt[i]]),nf];};
+    let best=null,cl=ext/4096,ch=ext;
+    for(let it=0;it<14;it++){const mid=(cl+ch)/2,r=run(mid);if(r[1].length>target)cl=mid;else{ch=mid;best=r;}}
+    return best||run(ch);}
+  // готовая сетка (выученная на примере): p.ref -> model.meshes[ref] или MESHDB[ref]
+  function mesh(p){const d=(p._meshes&&p._meshes[String(p.ref)])||MESHDB[String(p.ref)];
+    if(!d||!d.v||!d.f||!d.v.length||!d.f.length)throw new Error('mesh: нет данных для «'+p.ref+'»');
+    const fv=d.v,ff=d.f;let V=[],F=[];for(let i=0;i+2<fv.length;i+=3)V.push([num(fv[i]),num(fv[i+1]),num(fv[i+2])]);const nv=V.length;
+    for(let i=0;i+2<ff.length;i+=3){const a=Math.trunc(num(ff[i],-1)),b=Math.trunc(num(ff[i+1],-1)),c=Math.trunc(num(ff[i+2],-1));
+      if(a>=0&&a<nv&&b>=0&&b<nv&&c>=0&&c<nv&&a!==b&&b!==c&&a!==c)F.push([a,b,c]);}
+    if(!F.length)throw new Error('mesh: в «'+p.ref+'» нет граней');
+    [V,F]=cluster(V,F,num(p._mr,1));return [V,F,F.map(()=>true)];}
+  const TYPES={box,cube:box,mesh,cylinder:p=>cylinder(p,false),cone:p=>cylinder(p,true),sphere,capsule,lathe,torus,tube,extrude};
   const FLAT={box:1,cube:1,extrude:1};
   function copies(p){
     const t=String(p.type||'box').toLowerCase();if(!TYPES[t])throw new Error('неизвестный тип детали: '+t);
@@ -979,9 +1003,9 @@ const AP1G=(()=>{
     if(!model||typeof model!=='object'||Array.isArray(model))throw new Error('AP1: ожидался JSON-объект');
     const parts=model.parts;if(!Array.isArray(parts)||!parts.length)throw new Error('AP1: нет деталей (parts)');
     lod=Math.max(0,Math.min(3,Math.trunc(num(lod,0))));
-    const D=dfac(model.detail!=null?model.detail:detail)*LOD_F[lod];
+    const D0=dfac(model.detail!=null?model.detail:detail),D=D0*LOD_F[lod],mr=LOD_F[lod]*Math.min(1,D0),store=model.meshes&&typeof model.meshes==='object'?model.meshes:null;
     let meshes=[];const errors=[];
-    parts.slice(0,MAXP).forEach((p0,n)=>{if(!p0||typeof p0!=='object')return;const p=Object.assign({},p0,{_d:D}),t=String(p.type||'box').toLowerCase(),name=String(p.name||(p.type||'part')+'_'+n);
+    parts.slice(0,MAXP).forEach((p0,n)=>{if(!p0||typeof p0!=='object')return;const p=Object.assign({},p0,{_d:D,_mr:mr,_meshes:store}),t=String(p.type||'box').toLowerCase(),name=String(p.name||(p.type||'part')+'_'+n);
       let bev=0;const bseg=D<4?2:3;
       if(D>=1-1e-9&&t!=='box'&&t!=='cube'){if(p.bevel!=null)bev=Math.max(0,num(p.bevel,0));else if(D>=2&&t==='extrude'&&!p.flat)bev=Math.min(.2*Math.abs(num(p.depth,.1)),.006);}
       try{copies(p).forEach(([v,f,s],k)=>meshes.push({name:k?name+'.'+String(k).padStart(3,'0'):name,part:n,mat:p.mat,verts:v,faces:f,smooth:s,bevel:bev,bevel_seg:bseg}));}
@@ -992,7 +1016,7 @@ const AP1G=(()=>{
     return {meshes,errors};}
   const triCount=ms=>ms.reduce((n,m)=>n+m.faces.reduce((q,f)=>q+Math.max(0,f.length-2),0),0);
   const hex=(h,d=[.6,.6,.6])=>{h=String(h||'').trim().replace(/^#/,'');if(h.length===3)h=h.split('').map(c=>c+c).join('');const v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);return v.every(x=>isFinite(x))&&h.length>=6?v:d;};
-  return {build,hex,num,nrm,cross,sub,dot,add,euler,vec,triCount,TIERS,LOD_F};
+  return {build,hex,num,nrm,cross,sub,dot,add,euler,vec,triCount,TIERS,LOD_F,cluster};
 })();
 // AP1 → three.js: одна деталь (со всеми копиями) = один меш; нормали как в Blender (гладко с острыми рёбрами > 40°)
 function ap1Tri(V,f,n){
@@ -1048,7 +1072,7 @@ function buildAP1(model,opt){
   const me=new THREE.Mesh(geo,mlist.length===1?mlist[0]:mlist);me.name=g.name;g.add(me);
   const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const m of meshes)for(const v of m.verts)for(let k=0;k<3;k++){if(v[k]<lo[k])lo[k]=v[k];if(v[k]>hi[k])hi[k]=v[k];}
   g.userData.check={errors,floating:ap1Floating(meshes),lo,hi};
-  g.userData.detail=model.detail!=null&&AP1G.TIERS[model.detail]!==undefined?model.detail:tier;g.userData.lod=opt.lod||0;g.userData.tris=AP1G.triCount(meshes);
+  g.userData.detail=model.detail!=null?model.detail:tier;g.userData.lod=opt.lod||0;g.userData.tris=AP1G.triCount(meshes);
   return g;
 }
 // число треугольников на каждом LOD, посчитанное на устройстве (в ZIP цифры могут чуть отличаться после слияния в Blender)
@@ -1068,6 +1092,113 @@ const teacher=()=>{const ss=slots();return S.brain2Id?ss.find(s=>s.id===S.brain2
 const brain=()=>{const ss=slots();if(S.brainId===CORE)return teacher();return ss.find(s=>s.id===S.brainId)||ss[0]||null;};
 let LIB=null;
 async function loadLib(){if(LIB)return LIB;try{const r=await fetch('ai-pro-1/library.json',{cache:'no-cache'});LIB=r.ok?((await r.json()).models||[]):[];}catch(e){LIB=[];}return LIB;}
+// <learn>
+// ---------- Обучение на примере: GLB / glTF / OBJ -> готовая сетка в памяти ai-pro-1 (IndexedDB) ----------
+const LEARNED={};   // id -> {id,title,tags,mats:[{color,metal,rough,emissive?}],meshes:[{v,f}],tris,size,src,t}
+const s2l=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4),l2s=c=>c<=.0031308?c*12.92:1.055*Math.pow(c,1/2.4)-.055;
+const hex3=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(l2s(Math.max(0,Math.min(1,v)))*255))).toString(16).padStart(2,'0')).join('');
+const GCT={5120:[1,'getInt8',127],5121:[1,'getUint8',255],5122:[2,'getInt16',32767],5123:[2,'getUint16',65535],5125:[4,'getUint32',4294967295],5126:[4,'getFloat32',0]},
+  GNC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT2:4,MAT3:9,MAT4:16};
+const mul4=(a,b)=>{const o=new Array(16).fill(0);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;};
+const nodeM=n=>{if(n.matrix)return n.matrix.slice();const t=n.translation||[0,0,0],q=n.rotation||[0,0,0,1],s=n.scale||[1,1,1],[x,y,z,w]=q,xx=x*x,yy=y*y,zz=z*z,xy=x*y,xz=x*z,yz=y*z,wx=w*x,wy=w*y,wz=w*z;
+  return [(1-2*(yy+zz))*s[0],2*(xy+wz)*s[0],2*(xz-wy)*s[0],0,2*(xy-wz)*s[1],(1-2*(xx+zz))*s[1],2*(yz+wx)*s[1],0,2*(xz+wy)*s[2],2*(yz-wx)*s[2],(1-2*(xx+yy))*s[2],0,t[0],t[1],t[2],1];};
+// GLB/glTF -> [{pos:[x,y,z,…] в мировых координатах, idx:[a,b,c,…], mat:{color,metal,rough,emissive?}}]; texAvg(bytes,mime) -> [r,g,b] 0..255 (только в браузере)
+async function glbPrims(buf,texAvg){
+  const u8=new Uint8Array(buf),dv0=new DataView(buf);let json=null,bin=null;
+  if(buf.byteLength>=12&&dv0.getUint32(0,true)===0x46546C67){let off=12;const len=Math.min(dv0.getUint32(8,true),buf.byteLength);
+    while(off+8<=len){const cl=dv0.getUint32(off,true),ct=dv0.getUint32(off+4,true),st=off+8;
+      if(ct===0x4E4F534A)json=JSON.parse(new TextDecoder().decode(u8.subarray(st,st+cl)));else if(ct===0x004E4942&&!bin)bin=u8.subarray(st,st+cl);off=st+cl;}}
+  else{try{json=JSON.parse(new TextDecoder().decode(u8));}catch(e){}}
+  if(!json||!Array.isArray(json.meshes)||!json.meshes.length)throw new Error('Это не похоже на GLB/glTF: в файле нет сеток.');
+  const bad=(json.extensionsRequired||[]).find(e=>/draco|meshopt/i.test(e));if(bad)throw new Error('Модель сжата ('+bad+'). Сохрани GLB без сжатия и повтори.');
+  const b64=s=>{const bs=atob(s),o=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)o[i]=bs.charCodeAt(i);return o;};
+  const bufs=(json.buffers||[]).map((b,i)=>b.uri?(b.uri.startsWith('data:')?b64(b.uri.slice(b.uri.indexOf(',')+1)):null):(i===0?bin:null));
+  const acc=i=>{const a=(json.accessors||[])[i];if(!a)throw new Error('GLB повреждён: нет accessor '+i);const [sz,fn,mx]=GCT[a.componentType]||[],nc=GNC[a.type];if(!sz||!nc)throw new Error('GLB: неподдерживаемый формат данных');
+    const out=new Float64Array(a.count*nc);if(a.bufferView==null)return {n:a.count,nc,d:out};
+    const bv=json.bufferViews[a.bufferView],b=bufs[bv.buffer];if(!b)throw new Error('Данные лежат во внешнем файле — используй .glb (всё в одном файле).');
+    const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),stride=bv.byteStride||sz*nc,base=(bv.byteOffset||0)+(a.byteOffset||0);
+    for(let k=0;k<a.count;k++)for(let c=0;c<nc;c++){let v=dv[fn](base+k*stride+c*sz,true);if(a.normalized&&mx)v=Math.max(v/mx,-1);out[k*nc+c]=v;}
+    return {n:a.count,nc,d:out};};
+  const matCache=new Map();
+  const matInfo=async mi=>{if(matCache.has(mi))return matCache.get(mi);const m=mi!=null&&json.materials&&json.materials[mi];let r;
+    if(!m)r={color:'#9aa0a6',metal:0,rough:.6};
+    else{const pb=m.pbrMetallicRoughness,p=pb||{};let lin=(p.baseColorFactor||[1,1,1,1]).slice(0,3);
+      if(p.baseColorTexture&&texAvg){try{const t=json.textures[p.baseColorTexture.index],im=json.images[t.source],bv=im.bufferView!=null?json.bufferViews[im.bufferView]:null;let bytes=null,mime=im.mimeType;
+        if(bv){const b=bufs[bv.buffer];bytes=b.subarray(bv.byteOffset||0,(bv.byteOffset||0)+bv.byteLength);}else if(im.uri&&im.uri.startsWith('data:')){bytes=b64(im.uri.slice(im.uri.indexOf(',')+1));mime=im.uri.slice(5,im.uri.indexOf(';'));}
+        if(bytes){const avg=await texAvg(bytes,mime);if(avg)lin=lin.map((v,k)=>v*s2l(avg[k]/255));}}catch(e){}}
+      let metal=pb?(p.metallicFactor==null?1:p.metallicFactor):0,rough=pb?(p.roughnessFactor==null?1:p.roughnessFactor):.7;
+      if(p.metallicRoughnessTexture&&metal>.99){metal=.3;rough=Math.min(rough,.55);}   // реальные значения лежат в текстуре — берём средние
+      r={color:hex3(lin),metal:+metal.toFixed(2),rough:+Math.max(.05,rough).toFixed(2)};
+      const em=m.emissiveFactor;if(em&&Math.max(...em)>.2){r.emissive=hex3(em);r.emit_strength=1.5;}}
+    matCache.set(mi,r);return r;};
+  const prims=[];
+  const doMesh=async(mi,M)=>{const me=json.meshes[mi];if(!me)return;const det=M[0]*(M[5]*M[10]-M[6]*M[9])-M[4]*(M[1]*M[10]-M[2]*M[9])+M[8]*(M[1]*M[6]-M[2]*M[5]);
+    for(const pr of me.primitives||[]){const mode=pr.mode==null?4:pr.mode;if(mode<4||!pr.attributes||pr.attributes.POSITION==null)continue;
+      const P=acc(pr.attributes.POSITION);let ix;if(pr.indices!=null)ix=acc(pr.indices).d;else{ix=new Float64Array(P.n);for(let i=0;i<P.n;i++)ix[i]=i;}
+      const T=[];if(mode===4){for(let i=0;i+2<ix.length;i+=3)T.push(ix[i],ix[i+1],ix[i+2]);}
+      else if(mode===5){for(let i=0;i+2<ix.length;i++)i%2?T.push(ix[i+1],ix[i],ix[i+2]):T.push(ix[i],ix[i+1],ix[i+2]);}
+      else{for(let i=1;i+1<ix.length;i++)T.push(ix[0],ix[i],ix[i+1]);}
+      const pos=new Float64Array(P.n*3);for(let i=0;i<P.n;i++){const x=P.d[i*3],y=P.d[i*3+1],z=P.d[i*3+2];
+        pos[i*3]=M[0]*x+M[4]*y+M[8]*z+M[12];pos[i*3+1]=M[1]*x+M[5]*y+M[9]*z+M[13];pos[i*3+2]=M[2]*x+M[6]*y+M[10]*z+M[14];}
+      if(det<0)for(let i=0;i+2<T.length;i+=3){const t=T[i+1];T[i+1]=T[i+2];T[i+2]=t;}   // зеркальный масштаб переворачивает грани
+      prims.push({pos,idx:T,mat:await matInfo(pr.material)});}};
+  const I4=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],seen=new Set();
+  const walk=async(ni,PM)=>{if(seen.has(ni)||seen.size>20000)return;seen.add(ni);const n=json.nodes[ni];if(!n)return;const M=mul4(PM,nodeM(n));if(n.mesh!=null)await doMesh(n.mesh,M);for(const c of n.children||[])await walk(c,M);};
+  if(json.nodes&&json.nodes.length){const sc=json.scenes&&json.scenes[json.scene||0];let roots=sc&&sc.nodes;
+    if(!roots){const ch=new Set();json.nodes.forEach(n=>(n.children||[]).forEach(c=>ch.add(c)));roots=json.nodes.map((_,i)=>i).filter(i=>!ch.has(i));}
+    for(const r of roots)await walk(r,I4);}
+  if(!prims.length)for(let i=0;i<json.meshes.length;i++)await doMesh(i,I4);
+  if(!prims.length)throw new Error('В модели нет треугольных сеток.');
+  return prims;}
+// OBJ (текст) -> те же prims, один материал
+function objPrims(text){const V=[],T=[];
+  for(const line of text.split(/\r?\n/)){if(line.charCodeAt(0)===118&&line.charCodeAt(1)===32){const a=line.trim().split(/\s+/);V.push(+a[1]||0,+a[2]||0,+a[3]||0);}
+    else if(line.charCodeAt(0)===102&&line.charCodeAt(1)===32){const nv=V.length/3,a=line.trim().split(/\s+/).slice(1).map(t=>{const i=parseInt(t.split('/')[0],10);return i<0?nv+i:i-1;});
+      for(let k=1;k+1<a.length;k++)T.push(a[0],a[k],a[k+1]);}}
+  if(!V.length||!T.length)throw new Error('В OBJ нет вершин или граней.');
+  return [{pos:V,idx:T,mat:{color:'#9aa0a6',metal:0,rough:.6}}];}
+// prims -> запись для памяти: объединить по материалам, склеить вершины, поставить на землю, упростить до бюджета треугольников
+function learnBuild(prims,opt){opt=Object.assign({budget:40000,orient:true},opt||{});
+  const grp=new Map();let total=0;
+  for(const pr of prims){const k=pr.mat.color+'|'+pr.mat.metal+'|'+pr.mat.rough+'|'+(pr.mat.emissive||'');let g=grp.get(k);if(!g){g={mat:pr.mat,V:[],F:[]};grp.set(k,g);}
+    const off=g.V.length;for(let i=0;i+2<pr.pos.length;i+=3)g.V.push([pr.pos[i],pr.pos[i+1],pr.pos[i+2]]);
+    for(let i=0;i+2<pr.idx.length;i+=3)g.F.push([pr.idx[i]+off,pr.idx[i+1]+off,pr.idx[i+2]+off]);total+=pr.idx.length/3;}
+  if(total>1500000)throw new Error('Слишком тяжёлая модель ('+Math.round(total/1000)+' тыс. треугольников). Упрости до 1,5 млн и повтори.');
+  const weld=(V,F)=>{const m=new Map(),vm=new Array(V.length),NV=[];
+    for(let i=0;i<V.length;i++){const v=V[i],k=Math.round(v[0]*1e5)+','+Math.round(v[1]*1e5)+','+Math.round(v[2]*1e5);let j=m.get(k);if(j===undefined){j=NV.length;m.set(k,j);NV.push(v);}vm[i]=j;}
+    const NF=[];for(const f of F){const a=vm[f[0]],b=vm[f[1]],c=vm[f[2]];if(a!==b&&b!==c&&a!==c&&isFinite(a+b+c))NF.push([a,b,c]);}return [NV,NF];};
+  const G=[...grp.values()].map(g=>{const [V,F]=weld(g.V,g.F);return {mat:g.mat,V,F};}).filter(g=>g.F.length);
+  if(!G.length)throw new Error('После очистки не осталось граней.');
+  const bb=()=>{const lo=[1e18,1e18,1e18],hi=[-1e18,-1e18,-1e18];for(const g of G){const used=new Set();g.F.forEach(f=>f.forEach(i=>used.add(i)));for(const i of used){const v=g.V[i];for(let k=0;k<3;k++){if(v[k]<lo[k])lo[k]=v[k];if(v[k]>hi[k])hi[k]=v[k];}}}return [lo,hi];};
+  let [lo,hi]=bb(),rotated=false,scaled=0;
+  if(opt.orient&&(hi[0]-lo[0])>1.6*(hi[2]-lo[2])){for(const g of G)g.V=g.V.map(v=>[-v[2],v[1],v[0]]);rotated=true;[lo,hi]=bb();}   // длинный предмет кладём вдоль Z (ствол смотрит на +Z)
+  const L=Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]);let k=1;if(L<.02||L>60){k=1/L;scaled=k;}
+  const cx=(lo[0]+hi[0])/2,cz=(lo[2]+hi[2])/2;
+  for(const g of G)g.V=g.V.map(v=>[(v[0]-cx)*k,(v[1]-lo[1])*k,(v[2]-cz)*k]);
+  const tri0=G.reduce((n,g)=>n+g.F.length,0),ratio=tri0>opt.budget?opt.budget/tri0:1;
+  const meshes=[],mats=[];let tris=0;
+  for(const g of G){let [V,F]=ratio<1?AP1G.cluster(g.V,g.F,ratio):[g.V,g.F];if(!F.length)continue;
+    const used=new Map(),NV=[];const rm=i=>{let j=used.get(i);if(j===undefined){j=NV.length;used.set(i,j);NV.push(V[i]);}return j;};
+    const ff=[];for(const f of F)ff.push(rm(f[0]),rm(f[1]),rm(f[2]));
+    meshes.push({v:NV.flatMap(v=>[+v[0].toFixed(5),+v[1].toFixed(5),+v[2].toFixed(5)]),f:ff});mats.push(g.mat);tris+=F.length;}
+  const sz=[0,1,2].map(a=>0);{const lo2=[1e18,1e18,1e18],hi2=[-1e18,-1e18,-1e18];for(const m of meshes)for(let i=0;i<m.v.length;i+=3)for(let a=0;a<3;a++){const x=m.v[i+a];if(x<lo2[a])lo2[a]=x;if(x>hi2[a])hi2[a]=x;}[0,1,2].forEach(a=>sz[a]=+(hi2[a]-lo2[a]).toFixed(3));}
+  return {mats,meshes,tris,srcTris:tri0,size:sz,rotated,scaled};}
+const learnedAP1=r=>({ap1:1,title:r.title,materials:Object.fromEntries(r.mats.map((m,k)=>['m'+k,Object.assign({},m)])),
+  parts:r.meshes.map((_,k)=>({name:r.mats.length>1?r.title+' · '+(k+1):r.title,type:'mesh',ref:'L'+r.id+'_'+k,mat:'m'+k}))});
+function registerLearned(r){LEARNED[r.id]=r;r.meshes.forEach((m,k)=>{MESHDB['L'+r.id+'_'+k]=m;});}
+function forgetLearned(id){const r=LEARNED[id];if(!r)return;r.meshes.forEach((_,k)=>delete MESHDB['L'+id+'_'+k]);delete LEARNED[id];}
+// сетки нужных деталей — вместе с задачей для сервера (в истории чата хранятся только ссылки)
+function withMeshes(ap){const refs=new Set((ap.parts||[]).filter(p=>p.type==='mesh').map(p=>String(p.ref)));if(!refs.size)return ap;const m={};refs.forEach(r=>{if(MESHDB[r])m[r]=MESHDB[r];});return Object.assign({},ap,{meshes:m});}
+// хранилище: IndexedDB (в localStorage такие объёмы не помещаются)
+const idbOpen=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('aipro1',1);r.onupgradeneeded=()=>r.result.createObjectStore('learn',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(e){no(e);}});
+const idbRun=(mode,fn)=>idbOpen().then(db=>new Promise((ok,no)=>{const t=db.transaction('learn',mode),r=fn(t.objectStore('learn'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);}));
+async function loadLearned(){try{const all=await idbRun('readonly',st=>st.getAll());(all||[]).forEach(registerLearned);}catch(e){}return Object.keys(LEARNED).length;}
+async function saveLearned(r){registerLearned(r);try{await idbRun('readwrite',st=>st.put(r));return true;}catch(e){return false;}}
+async function deleteLearned(id){forgetLearned(id);try{await idbRun('readwrite',st=>st.delete(id));}catch(e){}}
+async function texAvgBrowser(bytes,mime){const bmp=await createImageBitmap(new Blob([bytes],{type:mime||'image/png'})),c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.drawImage(bmp,0,0,16,16);
+  const d=x.getImageData(0,0,16,16).data;let r=0,g=0,b=0,w=0;for(let i=0;i<d.length;i+=4){const a=d[i+3]/255;r+=d[i]*a;g+=d[i+1]*a;b+=d[i+2]*a;w+=a;}return w?[r/w,g/w,b/w]:null;}
+window.aipro1={LEARNED,MESHDB};  // для отладки из консоли
+// </learn>
 const STOP=new Set(['the','and','with','for','from','that','this','its','для','или','как','что','это','над','под','при','без']);
 const toks=s=>new Set(String(s||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).filter(w=>w.length>2&&!STOP.has(w)).map(w=>w.slice(0,4)));
 const CATS=[
@@ -1266,6 +1397,8 @@ function parseMods(text,skip){
   w.forEach((x,i)=>{const r=REL.find(q=>q[0].test(x));if(!r||/^детал/.test(w[i+1]||''))return;
     let k=r[2];if(w[i-1]&&/^раз/.test(w[i-1])&&w[i-2]){const n=NUM[w[i-2]]||parseFloat(String(w[i-2]).replace(',','.'));if(n>1)k=r[2]>1?n:1/n;}
     if(sm&&r[1]==='all')return;ops.push({op:'scale',axis:r[1],k});desc.push(r[3]+(k!==r[2]?' ×'+(+(k>1?k:1/k).toFixed(2)):''));});
+  const rot=t.match(/(?:поверн|развер|повороти|rotate)[а-я]*\s*(?:на\s*)?(-?\d+)?\s*(?:градус[а-я]*|°|deg)?/);
+  if(rot){let dg=rot[1]!=null?parseInt(rot[1],10):90;if(/налев|влево|против/.test(t)&&dg>0)dg=-dg;ops.push({op:'rotate',deg:dg});desc.push('поворот на '+dg+'°');}
   const bud=t.match(/(\d[\d\s]*(?:[.,]\d+)?)\s*(к|k|тыс[а-яa-z]*)?\s*(?:треугол[а-яa-z]*|треуг[а-яa-z]*|полиг[а-яa-z]*|tris|polys?|triangles|faces)/);
   if(bud){let n=parseFloat(bud[1].replace(/\s/g,'').replace(',','.'));if(bud[2])n*=1000;if(n>=50){ops.push({op:'budget',n:Math.round(n)});desc.push('до '+Math.round(n).toLocaleString('ru-RU')+' треуг.');}}
   if(ops.some(o=>o.op==='budget')){/* бюджет полигонов уже задан */}
@@ -1282,15 +1415,16 @@ function coreFind(text){
   // слова считаются одним словом, если у них общее начало (калаш/калашом, печь/печка), но «космический» ≠ «космос»
   const same=(a,b)=>{a=a.replace(/[ьй]$/,'');b=b.replace(/[ьй]$/,'');let k=0;const n=Math.min(a.length,b.length);while(k<n&&a[k]===b[k])k++;return k>=4||(k>=3&&k===n);};
   const pool=(LIB||[]).map(e=>({id:e.id,title:e.title,e,txt:e.title+' '+(e.tags||[]).join(' ')}))
-    .concat(MEM.models.filter(m=>m.ap1).map(m=>({id:'mem:'+m.id,title:m.title,e:m,mem:1,txt:m.title+' '+(m.prompt||'')+' '+(m.tags||[]).join(' ')})));
+    .concat(MEM.models.filter(m=>m.ap1).map(m=>({id:'mem:'+m.id,title:m.title,e:m,mem:1,txt:m.title+' '+(m.prompt||'')+' '+(m.tags||[]).join(' ')})))
+    .concat(Object.values(LEARNED).map(r=>({id:'learn:'+r.id,title:r.title,e:{title:r.title,tags:r.tags,ap1:learnedAP1(r),learned:1},learned:1,txt:r.title+' '+(r.tags||[]).join(' ')})));
   let best=null;
   for(const c of pool){const W=[...new Set(wordsOf(c.txt))],TW=wordsOf(c.title);let s=0,noun=0;
     for(const w of q)if(W.some(x=>same(w,x))){if(CATTR.test(w.slice(0,4))||(w.length>=6&&/(ый|ий|ой|ая|яя|ое|ее|ую|юю)$/.test(w)))s+=.4;/* прилагательное само предмет не определяет: «космический корабль» ≠ луна */else{s+=1;noun++;if(TW.some(x=>same(w,x)))s+=.5;}}
-    if(!noun)continue;if(!best||s>best.s)best={s,c};}
+    if(!noun)continue;if(c.learned)s+=.8;if(!best||s>best.s)best={s,c};}
   if(!best||best.s<1)return null;const c=best.c;
   return Object.assign({T:toks(c.txt)},c);
 }
-const coreById=id=>String(id||'').startsWith('mem:')?(()=>{const m=MEM.models.find(x=>'mem:'+x.id===id);return m&&{id,title:m.title,e:m};})():(()=>{const e=(LIB||[]).find(x=>x.id===id);return e&&{id,title:e.title,e};})();
+const coreById=id=>String(id||'').startsWith('learn:')?(()=>{const r=LEARNED[String(id).slice(6)];return r&&{id,title:r.title,e:{title:r.title,tags:r.tags,ap1:learnedAP1(r),learned:1}};})():String(id||'').startsWith('mem:')?(()=>{const m=MEM.models.find(x=>'mem:'+x.id===id);return m&&{id,title:m.title,e:m};})():(()=>{const e=(LIB||[]).find(x=>x.id===id);return e&&{id,title:e.title,e};})();
 function coreSimilar(text){const qs=nrmT(text);for(const [re,ids] of CATS)if(re.test(qs))for(const id of ids){const c=coreById(id);if(c)return c;}return null;}
 const MATRU={wood:'дерево',wood_dark:'тёмное дерево',wood_light:'светлое дерево',wood_red:'дерево',iron:'железо',iron_dark:'тёмный металл',rust:'ржавый металл',steel:'сталь',leather:'кожа',cloth:'ткань',rope:'верёвка',stone:'камень',stone_dark:'тёмный камень',fire:'огонь',fire_core:'огонь',ash:'зола',ember:'угли',tape:'изолента',straw:'солома',moss:'мох',polymer:'пластик',rubber:'резина',bag:'ткань',skin:'кожа',shirt:'рубашка',pants:'штаны',hair:'волосы',titanium:'титан',glass:'стекло',lens:'линзы',moon:'лунный грунт',feather:'перья'};
 const PARTRU=[['barrel','ствол'],['stock','приклад'],['magazine','магазин'],['grip','рукоять'],['handle','рукоять'],['blade','лезвие'],['guard','гарда/скоба'],['trigger','спуск'],['sight','прицел'],['receiver','ствольная коробка'],['head','голова'],['lid','крышка'],['plank','доски'],['board','доски'],['hoop','обручи'],['corner','уголки'],['hinge','петли'],['leg','ножки'],['top','столешница'],['wheel','колёса'],['door','дверь'],['frame','рама'],['log','брёвна'],['stone','камни'],['fire','огонь'],['rope','верёвка'],['string','тетива'],['limb','плечи'],['bolt','болт'],['arrow','стрела'],['torso','торс'],['arm','руки'],['hair','волосы'],['screen','экран'],['lens','камера'],['body','корпус'],['crater','кратеры'],['chimney','труба'],['rivet','заклёпки'],['spike','шипы'],['muzzle','дульный тормоз'],['pump','цевьё'],['drum','барабан'],['slide','затвор'],['wall','стена'],['shelf','полка']];
@@ -1319,10 +1453,21 @@ function applyOps(ap,ops){
     else if(o.op==='mat')editMat(ap,o.keys,(m,id)=>{if(!o.keys&&o.kind&&id.includes(o.kind))return null;
       if(o.mat.glow){m.emissive=m.color||'#ffffff';m.emit_strength=2;return m;}const n=Object.assign(m,o.mat);if(!o.mat.color)n.color=m.color;delete n.glow;return n;});
     else if(o.op==='remove'){const keep=ap.parts.filter(p=>!o.keys.some(k=>String(p.name||'').toLowerCase().includes(k)));if(keep.length===ap.parts.length)notes.push('у модели нет такой детали ('+o.keys[0]+')');else if(keep.length)ap.parts=keep;}
+    else if(o.op==='rotate'){const dg=((o.deg%360)+540)%360-180,q=Math.round(dg/90),ortho=Math.abs(dg-q*90)<1e-6,rad=dg*Math.PI/180,c=Math.cos(rad),sn=Math.sin(rad);
+      if(!ortho&&ap.parts.some(p=>p.mirror||p.radial)){notes.push('поворот на '+o.deg+'° у этой модели умею только кратно 90°');continue;}
+      const swap=Math.abs(q)%2===1,RY=[[c,0,sn],[0,1,0],[-sn,0,c]],D2R=Math.PI/180;
+      for(const p of ap.parts){const v=AP1G.vec(p.pos);p.pos=[+(v[0]*c+v[2]*sn).toFixed(5),v[1],+(-v[0]*sn+v[2]*c).toFixed(5)];
+        const Ro=AP1G.euler(AP1G.vec(p.rot)),R=[0,1,2].map(i=>[0,1,2].map(j=>RY[i][0]*Ro[0][j]+RY[i][1]*Ro[1][j]+RY[i][2]*Ro[2][j]));   // R = Ry(a)·R_old
+        const y=Math.asin(Math.max(-1,Math.min(1,R[0][2])));let x,z;if(Math.abs(R[0][2])<.9999999){x=Math.atan2(-R[1][2],R[2][2]);z=Math.atan2(-R[0][1],R[0][0]);}else{x=Math.atan2(R[2][1],R[1][1]);z=0;}
+        p.rot=[x,y,z].map(a=>+(a/D2R).toFixed(4));
+        if(p.array&&typeof p.array==='object'&&p.array.offset){const f=AP1G.vec(p.array.offset);p.array.offset=[+(f[0]*c+f[2]*sn).toFixed(5),f[1],+(-f[0]*sn+f[2]*c).toFixed(5)];}
+        if(swap&&p.mirror)p.mirror=String(p.mirror).replace(/[xz]/gi,ch=>ch.toLowerCase()==='x'?'z':'x');}}
     else if(o.op==='detail'){ap.detail=o.v;if(o.v==='max'||o.v==='high')ap.parts.forEach(p=>{delete p.flat;});}
+    else if(o.op==='budget'&&ap.parts.every(p=>p.type==='mesh')){const n0=AP1G.triCount(AP1G.build(Object.assign({},ap,{detail:1}),1).meshes),r=Math.max(.02,Math.min(1,o.n/n0));
+      ap.detail=r>=.999?'high':+r.toFixed(3);notes.push('готовая сетка: '+n0.toLocaleString('ru-RU')+' → ≈'+Math.round(Math.min(n0,n0*r)).toLocaleString('ru-RU')+' треуг.');}
     else if(o.op==='budget'){let pick='min',n=0;for(const k of ['max','high','std','min']){try{n=AP1G.triCount(AP1G.build(Object.assign({},ap,{detail:undefined}),k).meshes);}catch(e){continue;}if(n<=o.n){pick=k;break;}}
       ap.detail=pick;notes.push('уложился в бюджет: детализация «'+TIERN[pick]+'», ≈'+n.toLocaleString('ru-RU')+' треуг.'+(n>o.n?' (меньше min не умею — это минимум)':''));}
-    else if(o.op==='lowpoly'){ap.detail='std';ap.parts.forEach(p=>{p.flat=true;if(!['box','cube','extrude'].includes(p.type))p.seg=Math.max(5,Math.round((+p.seg||16)*.55));});}
+    else if(o.op==='lowpoly'){ap.detail=ap.parts.some(p=>p.type==='mesh')?.25:'std';ap.parts.forEach(p=>{p.flat=true;if(!['box','cube','extrude'].includes(p.type))p.seg=Math.max(5,Math.round((+p.seg||16)*.55));});}
     else if(o.op==='smooth')ap.parts.forEach(p=>{delete p.flat;if(!['box','cube','extrude'].includes(p.type))p.seg=Math.min(48,Math.round((+p.seg||16)*1.5));});
     else if(o.op==='scale'||o.op==='size'){const B=apBounds(ap);if(!B)continue;const d=B.size,L=d.indexOf(Math.max(...d)),s=[1,1,1];
       if(o.op==='size'){const ax=o.dim==='y'?1:o.dim==='x'?0:L,k=o.m/Math.max(1e-6,d[ax]);s.fill(k);}
@@ -1338,7 +1483,7 @@ function varyModel(ap,seed){let x=(seed|0)||1;const rnd=()=>{x^=x<<13;x^=x>>>17;
   for(const id in ap.materials||{}){const m=ap.materials[id];if(!m||m.emissive)continue;const c=AP1G.hex(m.color),f=1+(rnd()-.5)*.24;
     m.color='#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v*f*255))).toString(16).padStart(2,'0')).join('');}}
 const lastModelCard=()=>S.chat.slice().reverse().find(x=>x.kind==='model'&&x.ap1&&x.status==='done');
-const knownList=()=>{const L=(LIB||[]).map(e=>e.title),M=MEM.models.map(m=>m.title);return L.concat(M.filter(t=>!L.includes(t)));};
+const knownList=()=>{const Z=Object.values(LEARNED).map(r=>r.title),L=Z.concat((LIB||[]).map(e=>e.title)),M=MEM.models.map(m=>m.title);return L.concat(M.filter(t=>!L.includes(t)));};
 // ответ своего мозга: {text, spec?, forward?}
 async function coreReply(text){
   await loadLib();const t=nrmT(text).trim(),tc=teacher();
@@ -1358,7 +1503,7 @@ async function coreReply(text){
   if(!forceTeach&&obj){const ap=obj.e.ap1,B=apBounds(ap),mx=B?Math.max(...B.size):1;
     const sp={title:obj.title+(mods.desc.length?' ('+mods.desc.slice(0,2).join(', ')+')':''),prompt:obj.e.prompt||obj.title,parts:partsRu(ap),height_m:+mx.toFixed(2),style:S.style,core:{id:obj.id,ops:mods.ops,vary:vary?Date.now():0}};
     const mats=[...new Set(Object.keys(ap.materials||{}).map(k=>MATRU[k]||k))].slice(0,5);
-    return {text:'Сделаю **'+obj.title+'** '+(obj.mem?'по модели, которую ты отметил 👍':'по своему эталону')+' — '+(ap.parts||[]).length+' деталей, '+(B?B.size.map(v=>v.toFixed(2)).join(' × ')+' м':'')+'.\n'+
+    return {text:'Сделаю **'+obj.title+'** '+(obj.learned?'по примеру, которому ты меня научил 📚':obj.mem?'по модели, которую ты отметил 👍':'по своему эталону')+' — '+(ap.parts||[]).length+' деталей, '+(B?B.size.map(v=>v.toFixed(2)).join(' × ')+' м':'')+'.\n'+
       (mods.desc.length?'- Изменения: '+mods.desc.join(', ')+'\n':'')+'- Материалы: '+mats.join(', ')+'\n- Соберу одной цельной моделью, токены не нужны.',spec:sp};}
   const q=[...toks(t)].filter(s=>!CSTOP.has(s)),isQ=/\?|^(как|почему|зачем|что|сколько|где|когда|можно ли|how|why|what)\b/.test(t)&&!/^(сделай|создай)/.test(t);
   if(isQ&&tc)return {forward:true};
@@ -1511,7 +1656,7 @@ function modelCard(m){
     <div class="sg">${esc(err?m.error:run?m.stage:(st||'Готово')+(m.note?'\n'+m.note:'')+lodLine(m))}</div>
     ${run?`<div class="bar"><i data-mp="${m.id}" style="width:${m.progress||3}%;position:relative;overflow:hidden"></i></div><div class="sg" data-mt="${m.id}" style="font:11.5px ui-monospace,Menlo,monospace"></div>`:''}<div class="acts">${acts}</div>${lvRow(m)}</div></div>`;
 }
-const lodLine=m=>{const L=m.lods||m.lodsLocal;if(!m.ap1||!L||!L.length)return '';return '\nДетализация: '+(TIERN[m.ap1.detail!=null?m.ap1.detail:curDetail()]||'—')+' · LOD: '+L.map(x=>'L'+x.lod+' '+Number(x.triangles||0).toLocaleString('ru-RU')).join(' · ')+(m.lods?' треуг. (в ZIP)':' треуг. (~)');};
+const lodLine=m=>{const L=m.lods||m.lodsLocal;if(!m.ap1||!L||!L.length)return '';return '\nДетализация: '+(d=>TIERN[d]||('×'+d))(m.ap1.detail!=null?m.ap1.detail:curDetail())+' · LOD: '+L.map(x=>'L'+x.lod+' '+Number(x.triangles||0).toLocaleString('ru-RU')).join(' · ')+(m.lods?' треуг. (в ZIP)':' треуг. (~)');};
 const lvRow=m=>m.ap1&&m.status==='done'?`<div class="acts" style="margin-top:6px">${[['min','Мин'],['std','Станд.'],['high','Высок.'],['max','Макс'],['l1','LOD1'],['l2','LOD2'],['l3','LOD3']].map(([k,t])=>`<button class="b${m.view===k?' pri':''}" data-m="lv" data-lv="${k}" data-id="${m.id}" title="Показать этот уровень детализации во вьюпорте">${t}</button>`).join('')}</div>`:'';
 const MT={};
 setInterval(()=>{document.querySelectorAll('[data-mt]').forEach(el=>{const id=el.dataset.mt,m=S.chat.find(x=>x.id===id);if(!m||m.status!=='running')return;
@@ -1590,7 +1735,7 @@ async function proBuild(m,spec,sp,ctl){
   addHist({name:m.name,kind:PRO,ap1:ap,prompt:sp.prompt,spec:sp});
   if(S.backend&&(!CAPS||!CAPS.blender))await loadCaps();
   if(S.backend&&CAPS&&CAPS.blender){
-    try{const j=await serverJob({mode:'blender',engine:'blender',ap1:ap,pack:true,prompt:sp.prompt,detail:curDetail(),lods:useLods()},ctl,(t,p)=>updCard(m,{stage:t,progress:Math.max(60,p)}));
+    try{const j=await serverJob({mode:'blender',engine:'blender',ap1:withMeshes(ap),pack:true,prompt:sp.prompt,detail:curDetail(),lods:useLods()},ctl,(t,p)=>updCard(m,{stage:t,progress:Math.max(60,p)}));
       if(j.status!=='done')throw new Error(j.error||'ошибка на сервере');
       const base=normB(S.backend);
       updCard(m,{status:'done',url:new URL(j.result_url,base).href,zip:j.zip_url?new URL(j.zip_url,base).href:'',lods:j.lods||null,stats:j.stats&&j.stats.triangles?j.stats:st,note:'Собрано в Blender'+(j.note?'\n'+j.note:'')+info});}
@@ -1674,7 +1819,29 @@ $('chatBtn').onclick=()=>{const on=$('app').classList.contains('chat');if(innerW
 // ---------- Старт ----------
 S.chat.forEach(m=>{if(m.kind==='model'&&m.status==='running'){m.status='error';m.error='Прервано: страница была закрыта во время сборки';}});
 $('autoB').checked=!!S.autoBuild;$('autoB').onchange=()=>{S.autoBuild=$('autoB').checked;save();toast(S.autoBuild?'Модели будут собираться сразу':'Сборка по кнопке «Собрать модель»');};
-fillSlots();syncForm();renderHist();renderChat();loadCaps();loadLib();
+// ----- Научить на примере -----
+async function learnFromFile(f){
+  try{toast('Разбираю «'+f.name+'»…');
+    const buf=await f.arrayBuffer(),isObj=/\.obj$/i.test(f.name),prims=isObj?objPrims(new TextDecoder().decode(buf)):await glbPrims(buf,texAvgBrowser),rec=learnBuild(prims,{});
+    const base=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim(),
+      ans=prompt('Как называется эта модель? Можно несколько названий через запятую — так я пойму разные слова (например: MP5, мп5, пистолет-пулемёт).',base);
+    if(ans===null)return;
+    const names=ans.split(',').map(x=>x.trim()).filter(Boolean);if(!names.length)names.push(base||'Модель');
+    rec.id=Date.now().toString(36);rec.title=names[0];rec.tags=[...new Set(names.map(n=>n.toLowerCase()).concat(names.flatMap(n=>wordsOf(n))))];rec.src=f.name;rec.t=Date.now();
+    const ok=await saveLearned(rec),sz=rec.size.map(v=>v.toFixed(2)).join(' × ');
+    if(!S.chat.length||true){S.chat.push({role:'assistant',content:'Выучил **«'+rec.title+'»** 📚 — '+rec.tris.toLocaleString('ru-RU')+' треугольников'+(rec.srcTris>rec.tris?' (упростил с '+rec.srcTris.toLocaleString('ru-RU')+')':'')+', '+sz+' м, материалов: '+rec.mats.length+'.'+
+      (rec.rotated?'\nПредмет был вытянут вдоль X — положил вдоль Z (скажи «поверни на 180», если смотрит не туда).':'')+(rec.scaled?'\nРазмер был нелепый — привёл к 1 м по длинной стороне; скажи «2 метра», если нужен другой.':'')+
+      (ok?'':'\n⚠ Не получилось сохранить в память браузера — запомню только до перезагрузки страницы.')+
+      '\nТеперь просто напиши «сделай '+rec.title+'» — повторю форму точь-в-точь; можно менять: цвет, размер, «low-poly», LOD.'});save();renderChat();setTab('chat');}
+    if(renderer){try{setModel(buildAP1(learnedAP1(rec)),rec.title);}catch(e){}}
+    toast('Выучил «'+rec.title+'»');renderLearnedList();
+  }catch(e){S.chat.push({role:'assistant',err:1,content:'Не смог выучить «'+f.name+'»: '+e.message});save();renderChat();setTab('chat');}
+}
+$('cLearn').onclick=()=>$('cLearnFile').click();
+$('cLearnFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await learnFromFile(f);};
+function renderLearnedList(){const el=$('learnList');if(!el)return;const L=Object.values(LEARNED).sort((a,b)=>b.t-a.t);
+  el.innerHTML=L.length?L.map(r=>`<div class="row" style="display:flex;gap:8px;align-items:center;padding:4px 0"><span style="flex:1">📚 ${esc(r.title)} <span class="mut">· ${r.tris.toLocaleString('ru-RU')} треуг.</span></span><button class="b" data-c="forget" data-id="${r.id}">Забыть</button></div>`).join(''):'<div class="mut">Пока ничего. Нажми 📚 в чате и выбери GLB/OBJ.</div>';}
+fillSlots();syncForm();renderHist();renderChat();loadCaps();loadLib();loadLearned().then(n=>{if(n)renderLearnedList();});
 try{await loadThree();initVP();applyLight();setModel(demoModel(),'Демо: кристалл');}
 catch(e){console.error(e);const d=document.createElement('div');d.className='vpfail';d.innerHTML='<b>3D-вьюпорт не загрузился</b><br>Не удалось скачать three.js с CDN. Проверьте интернет / VPN и обновите страницу. Форма и агент работают.';vp.appendChild(d);}
 window.addEventListener('storage',e=>{if(e.key===SLOTKEY){fillSlots();renderCaps();}});

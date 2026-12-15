@@ -27,11 +27,11 @@ def _num(v, d=0.0):
 
 
 def detail_factor(v):
-    """"min"/"std"/"high"/"max" или число 0.25..6 -> множитель детализации."""
+    """"min"/"std"/"high"/"max" или число 0.02..6 -> множитель детализации."""
     if isinstance(v, str) and v.strip().lower() in TIERS:
         return TIERS[v.strip().lower()]
     f = _num(v, 1.0) if not isinstance(v, str) else 1.0
-    return max(0.25, min(6.0, f))
+    return max(0.02, min(6.0, f))
 
 
 def _rd(x):
@@ -363,8 +363,74 @@ def extrude(p):
     return v, f, [False] * len(f)
 
 
+def _cluster(verts, faces, ratio):
+    """Упрощение сетки кластеризацией вершин по трёхмерной сетке: оставляет примерно ratio от числа треугольников.
+    Детерминированно (тот же алгоритм в браузере, docs/3d.html -> AP1G.cluster)."""
+    n = len(faces)
+    target = max(4, int(n * ratio))
+    if ratio >= 0.999 or n <= target or not verts:
+        return verts, faces
+    lo = [min(v[k] for v in verts) for k in range(3)]
+    hi = [max(v[k] for v in verts) for k in range(3)]
+    ext = max(hi[k] - lo[k] for k in range(3))
+    if ext <= 0:
+        return verts, faces
+
+    def run(cell):
+        ids, sums, cnt, vmap = {}, [], [], []
+        for v in verts:
+            key = (math.floor((v[0] - lo[0]) / cell), math.floor((v[1] - lo[1]) / cell), math.floor((v[2] - lo[2]) / cell))
+            i = ids.get(key)
+            if i is None:
+                i = ids[key] = len(sums)
+                sums.append([0.0, 0.0, 0.0])
+                cnt.append(0)
+            sums[i][0] += v[0]
+            sums[i][1] += v[1]
+            sums[i][2] += v[2]
+            cnt[i] += 1
+            vmap.append(i)
+        nf = []
+        for f in faces:
+            a, b, c = vmap[f[0]], vmap[f[1]], vmap[f[2]]
+            if a != b and b != c and a != c:
+                nf.append([a, b, c])
+        return [(q[0] / k, q[1] / k, q[2] / k) for q, k in zip(sums, cnt)], nf
+
+    best = None
+    cl, ch = ext / 4096.0, ext
+    for _ in range(14):
+        mid = (cl + ch) / 2.0
+        r = run(mid)
+        if len(r[1]) > target:
+            cl = mid
+        else:
+            ch = mid
+            best = r
+    return best if best else run(ch)
+
+
+def mesh(p):
+    """Готовая сетка (выученная на примере): p["ref"] -> model["meshes"][ref] = {"v": [x,y,z,...], "f": [a,b,c,...]}."""
+    d = (p.get("_meshes") or {}).get(str(p.get("ref")))
+    if not isinstance(d, dict) or not d.get("v") or not d.get("f"):
+        raise ValueError("mesh: нет данных для «%s»" % p.get("ref"))
+    fv, ff = d["v"], d["f"]
+    verts = [(_num(fv[i]), _num(fv[i + 1]), _num(fv[i + 2])) for i in range(0, len(fv) - 2, 3)]
+    nv = len(verts)
+    faces = []
+    for i in range(0, len(ff) - 2, 3):
+        a, b, c = int(_num(ff[i], -1)), int(_num(ff[i + 1], -1)), int(_num(ff[i + 2], -1))
+        if 0 <= a < nv and 0 <= b < nv and 0 <= c < nv and a != b and b != c and a != c:
+            faces.append([a, b, c])
+    if not faces:
+        raise ValueError("mesh: в «%s» нет граней" % p.get("ref"))
+    verts, faces = _cluster(verts, faces, _num(p.get("_mr"), 1.0))
+    return verts, faces, [True] * len(faces)
+
+
 TYPES = {"box": box, "cube": box, "cylinder": cylinder, "cone": lambda p: cylinder(p, cone=True), "sphere": sphere,
-         "capsule": capsule, "lathe": lathe, "torus": torus, "tube": tube, "extrude": extrude}
+         "capsule": capsule, "lathe": lathe, "torus": torus, "tube": tube, "extrude": extrude, "mesh": mesh}
 SMOOTH_DEFAULT = {"box": False, "cube": False, "extrude": False}
 
 
@@ -452,12 +518,15 @@ def build(model, detail=None, lod=0):
     if not isinstance(parts, list) or not parts:
         raise ValueError("AP1: нет деталей (parts)")
     lod = int(max(0, min(3, _num(lod, 0))))
-    D = detail_factor(model.get("detail") if model.get("detail") is not None else detail) * LOD_F[lod]
+    D0 = detail_factor(model.get("detail") if model.get("detail") is not None else detail)
+    D = D0 * LOD_F[lod]
+    mr = LOD_F[lod] * min(1.0, D0)  # доля треугольников для готовых сеток (mesh): min = 0.5, число < 1 — своя доля
+    store = model.get("meshes") if isinstance(model.get("meshes"), dict) else {}
     meshes, errors = [], []
     for n, p0 in enumerate(parts[:MAX_PARTS]):
         if not isinstance(p0, dict):
             continue
-        p = dict(p0, _d=D)
+        p = dict(p0, _d=D, _mr=mr, _meshes=store)
         t = str(p.get("type", "box")).lower()
         name = str(p.get("name") or "%s_%d" % (p.get("type", "part"), n))
         # фаска для Blender (модификатор): коробки скругляются самой геометрией, остальным — на высокой детализации
